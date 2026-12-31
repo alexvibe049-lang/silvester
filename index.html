@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Silvester Jeopardy 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.18.1/dist/mqtt.min.js" integrity="sha384-gf4djWDygxMaQPbjYqXMQ5debULwSwvKASjpxbwePfeJXOWp/h4naSWT4LEX5FwM" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -149,7 +149,7 @@
       </button>
       <div class="flex items-center gap-2">
         <span id="role-badge" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-indigo-950/5 border border-indigo-900/15 text-xs font-bold text-indigo-950">Lobby</span>
-        <span id="sync-badge" class="inline-flex px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700">⚪ Offline</span>
+        <span role="status" class="inline-flex gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700"><span id="sync-dot">🟡</span><span id="sync-label" class="sr-only sm:not-sr-only">Verbinde…</span></span>
         <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-spring px-3 py-2 rounded-full bg-white/80 border border-amber-500/30 text-amber-950 text-xs font-extrabold shadow-sm" title="Sound an/aus">🔊</button>
         <button onclick="burstConfetti(36); SFX.confetti();" class="btn-spring px-3 py-2 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-white text-xs font-extrabold shadow-md" title="Konfetti!">🎊</button>
         <button onclick="setView('bonus')" class="btn-spring px-3.5 py-2 rounded-full bg-amber-100 border border-amber-500/35 text-amber-950 text-xs font-bold">🎉 Bonus-Spiele</button>
@@ -278,17 +278,7 @@
 
     <!-- PLAYER VIEW -->
     <section id="view-player" class="hidden max-w-md mx-auto space-y-5">
-      <div class="panel rounded-3xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-bold uppercase tracking-widest text-stone-500">Live-Verbindung</div>
-          <span id="player-sync-status" class="text-[11px] font-bold text-stone-500">⚪ Nicht verbunden</span>
-        </div>
-        <form onsubmit="joinRoom(event)" class="flex gap-2">
-          <input id="room-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="Raum-Code (z.B. 1234)" class="flex-1 px-4 py-2.5 rounded-2xl border border-stone-900/15 bg-white text-sm font-bold tracking-wider focus:outline-none" />
-          <button type="submit" class="btn-spring px-4 py-2.5 rounded-2xl bg-indigo-950 text-amber-200 text-xs font-bold">Verbinden</button>
-        </form>
-      </div>
-
+      <div id="player-live" aria-live="polite" class="panel rounded-3xl p-6 text-center space-y-4"></div>
       <div class="panel rounded-3xl p-6 text-center space-y-4">
         <div class="text-xs font-bold uppercase tracking-widest text-stone-500">Dein Name</div>
         <select id="player-select" onchange="selectPlayer(this.value)" class="w-full px-4 py-3 rounded-2xl border border-stone-900/15 bg-white text-sm font-bold focus:outline-none"></select>
@@ -309,12 +299,9 @@
         <div>
           <h2 class="text-2xl font-black">Moderator-Pult</h2>
           <p class="text-xs text-stone-500" id="mod-buzzer-info">Kein aktiver Buzzer</p>
-          <div class="mt-2 flex flex-wrap items-center gap-2">
-            <span class="px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs sm:text-sm font-black text-emerald-900" id="mod-room-info">📡 Raum-Code: ----</span>
-            <button onclick="copyRoomCode()" class="btn-spring px-3 py-1.5 rounded-full bg-white border border-stone-900/15 text-xs font-bold">📋 Code kopieren</button>
-          </div>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button onclick="newGame()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Neues Spiel</button>
           <button onclick="resetBuzzer()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Buzzer freigeben</button>
           <button onclick="shuffleBoard()" class="btn-spring px-4 py-2 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">🎲 Fragen mischen</button>
         </div>
@@ -344,8 +331,10 @@
         <span id="q-pts" class="text-sm font-black"></span>
       </div>
       <h3 id="q-text" class="text-2xl sm:text-3xl font-black leading-snug"></h3>
+      <p id="q-buzzer" class="text-base font-black text-rose-600"></p>
       <div id="q-answer-box" class="hidden p-4 rounded-2xl bg-stone-900 text-stone-50 text-base font-bold"></div>
       <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+        <button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button>
         <button onclick="revealAnswer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Antwort zeigen</button>
         <button onclick="closeQuestion(true)" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-bold">Als erledigt schließen</button>
         <button onclick="closeQuestion(false)" class="btn-spring px-4 py-2.5 rounded-full text-sm font-semibold text-stone-600">Schließen</button>
@@ -510,7 +499,6 @@
     const state = {
       pin: "2027",
       isHost: false,
-      roomCode: String(Math.floor(1000 + Math.random() * 9000)),
       pendingAction: null,
       players: [
         { id: "p1", name: "Denis", score: 0 },
@@ -518,232 +506,122 @@
         { id: "p3", name: "Alex", score: 0 },
         { id: "p4", name: "Jan", score: 0 }
       ],
-      selectedPlayerId: "p1",
+      selectedPlayerId: localStorage.getItem("silvester-player"),
       buzzerWinner: null,
       board: [],
-      activeCell: null,
-      showAnswer: false
+      question: null,
+      bonus: null,
+      live: null,
+      rev: 0
     };
 
-    // =========================================================================
-    // LIVE-SYNC ENGINE (PeerJS / WebRTC – kostenlos, ohne Server & Login)
-    // =========================================================================
-    let peer = null;
-    let hostConn = null;
-    let clientConns = [];
-    const PEER_PREFIX = "silvester-jeopardy-2027-";
+    // --- Live-Sync: hosts publish the whole game state, players only send buzzes ---
+    // shortcut: public relays without login, anyone who knows the topic can join; use an own broker if that matters
+    const TOPIC = "silvester-jeopardy-2027/" + location.host;
+    // Two relays at once: the faster one wins, and the game survives if one is down.
+    const RELAYS = [
+      ["wss://broker.hivemq.com:8884/mqtt", {}],
+      ["wss://public.cloud.shiftr.io", { username: "public", password: "public" }]
+    ];
+    let links = [];
+    const seenBuzzes = new Set();
+    const isOnline = () => links.some(l => l.connected);
+    const send = (topic, text, opts) => links.forEach(l => l.publish(TOPIC + topic, text, opts));
 
-    function getSyncSnapshot() {
-      return {
-        players: state.players,
-        buzzerWinner: state.buzzerWinner,
-        board: state.board,
-        activeCell: state.activeCell,
-        showAnswer: state.showAnswer
-      };
+    const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+    const isIndex = (n, len) => Number.isInteger(n) && n >= 0 && n < len;
+
+    function makeColumn(cIdx, picks) {
+      const { cat, items } = QUESTION_POOL[cIdx];
+      return { cat, cells: picks.map(([i, used], row) => ({ i, pts: (row + 1) * 100, q: items[i].q, a: items[i].a, used })) };
     }
 
-    function syncQuestionModal() {
-      const modal = document.getElementById("modal-question");
-      if (!modal) return;
-      if (!state.activeCell || !state.board[state.activeCell.cIdx]) {
-        modal.classList.add("hidden");
-        return;
-      }
-      const col = state.board[state.activeCell.cIdx];
-      const cell = col.cells[state.activeCell.rIdx];
-      if (!cell) {
-        modal.classList.add("hidden");
-        return;
-      }
-      document.getElementById("q-cat").textContent = col.cat;
-      document.getElementById("q-pts").textContent = cell.pts + " Punkte";
-      document.getElementById("q-text").textContent = cell.q;
-      const ans = document.getElementById("q-answer-box");
-      ans.textContent = "Antwort: " + cell.a;
-      ans.classList.toggle("hidden", !state.showAnswer);
-      modal.classList.remove("hidden");
+    function packState() {
+      const { rev, players, buzzerWinner, question, bonus, live, board } = state;
+      return JSON.stringify({ rev, players, buzzerWinner, question, bonus, live, board: board.map(col => col.cells.map(c => [c.i, c.used])) });
     }
 
-    function applySyncSnapshot(payload) {
-      if (!payload) return;
-      if (Array.isArray(payload.players)) state.players = payload.players;
-      state.buzzerWinner = payload.buzzerWinner || null;
-      if (Array.isArray(payload.board) && payload.board.length) state.board = payload.board;
-      state.activeCell = payload.activeCell || null;
-      state.showAnswer = Boolean(payload.showAnswer);
+    // The relay is public, so everything received is checked before use. Returns null if invalid.
+    function unpackState(text) {
+      let d;
+      try { d = JSON.parse(text); } catch { return null; }
+      const ok = d && Number.isSafeInteger(d.rev)
+        && Array.isArray(d.players) && d.players.length <= 100
+        && d.players.every(p => p && /^\w{1,30}$/.test(p.id) && typeof p.name === "string" && p.name.length <= 20 && Number.isSafeInteger(p.score))
+        && (d.buzzerWinner === null || typeof d.buzzerWinner === "string")
+        && [null, "board", "bonus"].includes(d.live)
+        && Array.isArray(d.board) && d.board.length === QUESTION_POOL.length
+        && d.board.every((col, c) => Array.isArray(col) && col.length === 5
+          && col.every(x => Array.isArray(x) && isIndex(x[0], QUESTION_POOL[c].items.length) && typeof x[1] === "boolean"))
+        && (d.question === null || (isIndex(d.question?.cIdx, QUESTION_POOL.length) && isIndex(d.question.rIdx, 5)))
+        && (d.bonus === null || (Object.hasOwn(BONUS_LISTS, d.bonus?.type)
+          && (d.bonus.i === null ? d.bonus.type === "tod" : isIndex(d.bonus.i, bonusList(d.bonus).length))));
+      if (!ok) return null;
+      d.board = d.board.map((picks, c) => makeColumn(c, picks));
+      return d;
+    }
+
+    // Call after every host change: shows it here and sends it to all devices.
+    function commit() {
+      if (state.isHost) {
+        state.rev = Math.max(Date.now(), state.rev + 1);
+        send("/state", packState(), { retain: true, qos: 1 });
+      }
       renderAll();
-      syncQuestionModal();
     }
 
-    function updateSyncBadge(text, ok = false) {
-      const b = document.getElementById("sync-badge");
-      if (b) {
-        b.textContent = text;
-        b.className = ok
-          ? "inline-flex px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-bold text-emerald-900"
-          : "inline-flex px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700";
-      }
-      const p = document.getElementById("player-sync-status");
-      if (p) p.textContent = ok ? "🟢 Live verbunden" : "⚪ Nicht verbunden";
-      const m = document.getElementById("mod-room-info");
-      if (m && state.isHost) {
-        m.textContent = `📡 Raum-Code: ${state.roomCode} (${clientConns.length} verbunden)`;
-      }
-    }
-
-    function copyRoomCode() {
-      if (!state.roomCode) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(state.roomCode).then(() => {
-          SFX.click();
-          showToast(`Raum-Code ${state.roomCode} kopiert! 📋`);
-        });
+    function receiveState(text) {
+      const d = unpackState(text);
+      if (!d || d.rev <= state.rev) return;
+      const started = d.live && d.live !== state.live;
+      if (d.buzzerWinner && !state.buzzerWinner && state.rev) SFX.buzzer();
+      const { rev, players, buzzerWinner, question, bonus, live, board } = d;
+      Object.assign(state, { rev, players, buzzerWinner, question, bonus, live, board });
+      if (started && !state.isHost) {
+        setView("player");
+        showToast("Der Host hat gestartet! 🎉");
       } else {
-        showToast(`Raum-Code: ${state.roomCode}`);
+        renderAll();
       }
     }
 
-    function broadcastState() {
-      if (!state.isHost) return;
-      const msg = { type: "SYNC_STATE", payload: getSyncSnapshot() };
-      clientConns.forEach(c => {
-        if (c && c.open) c.send(msg);
+    function registerBuzz(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p || state.buzzerWinner) return;
+      state.buzzerWinner = p.name;
+      SFX.buzzer();
+      showToast(p.name + " hat gebuzzert!");
+      commit();
+    }
+
+    // Payload is "playerId:nonce". Each buzz arrives once per relay but counts once.
+    function receiveBuzz(text) {
+      if (!state.isHost || seenBuzzes.has(text)) return;
+      seenBuzzes.add(text);
+      registerBuzz(text.split(":")[0]);
+    }
+
+    function connectSync() {
+      if (typeof mqtt === "undefined") return showNet();
+      links = RELAYS.map(([url, login]) => {
+        const link = mqtt.connect(url, { ...login, keepalive: 20, reconnectPeriod: 1500 });
+        link.on("connect", () => {
+          showNet();
+          link.subscribe([TOPIC + "/state", TOPIC + "/buzz"], { qos: 1 });
+        });
+        link.on("close", showNet);
+        link.on("error", err => console.error("Sync:", url, err));
+        link.on("message", (topic, payload) => {
+          (topic.endsWith("/state") ? receiveState : receiveBuzz)(payload.toString());
+        });
+        return link;
       });
     }
 
-    function startHostSync() {
-      updateSyncBadge(`🟡 Code: ${state.roomCode}`, false);
-      const m = document.getElementById("mod-room-info");
-      if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (verbinde…)`;
-      if (typeof Peer === "undefined") {
-        if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (Offline-Modus)`;
-        return;
-      }
-      if (peer) peer.destroy();
-      peer = new Peer(PEER_PREFIX + state.roomCode, {
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: "stun:stun.l.google.com:19302" },
-            { urls: "stun:stun1.l.google.com:19302" }
-          ]
-        }
-      });
-      peer.on("open", () => {
-        updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
-        if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (0 verbunden)`;
-      });
-      peer.on("connection", conn => {
-        clientConns.push(conn);
-        conn.on("open", () => {
-          conn.send({ type: "SYNC_STATE", payload: getSyncSnapshot() });
-          updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
-        });
-        conn.on("data", msg => {
-          if (msg && msg.type === "BUZZ" && !state.buzzerWinner) {
-            state.buzzerWinner = msg.name;
-            SFX.buzzer();
-            showToast(msg.name + " hat gebuzzert!");
-            renderAll();
-            broadcastState();
-          }
-        });
-        conn.on("close", () => {
-          clientConns = clientConns.filter(c => c !== conn);
-          updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
-        });
-      });
-      peer.on("error", err => {
-        if (err && err.type === "unavailable-id") {
-          state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
-          setTimeout(startHostSync, 300);
-          return;
-        }
-        updateSyncBadge("🟡 Neu verbinden…", false);
-        setTimeout(startHostSync, 2500);
-      });
-      peer.on("disconnected", () => {
-        updateSyncBadge("🟡 Reconnect…", false);
-        if (peer && !peer.destroyed) peer.reconnect();
-      });
-    }
-
-    function joinRoom(e) {
-      e.preventDefault();
-      const inp = document.getElementById("room-code-input");
-      const code = (inp.value || "").trim().toUpperCase();
-      if (!code) return showToast("Bitte Raum-Code eingeben");
-      if (typeof Peer === "undefined") return showToast("Sync-Bibliothek fehlt");
-      updateSyncBadge(`🟡 Suche #${code}…`, false);
-      if (peer) peer.destroy();
-      peer = new Peer({
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: "stun:stun.l.google.com:19302" },
-            { urls: "stun:stun1.l.google.com:19302" }
-          ]
-        }
-      });
-      peer.on("open", () => {
-        hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
-        hostConn.on("open", () => {
-          SFX.reveal();
-          updateSyncBadge(`🟢 Live #${code}`, true);
-          showToast(`Mit Raum ${code} verbunden! 🎉`);
-        });
-        hostConn.on("data", msg => {
-          if (msg && msg.type === "SYNC_STATE") {
-            const prevWinner = state.buzzerWinner;
-            applySyncSnapshot(msg.payload);
-            if (!prevWinner && state.buzzerWinner) SFX.buzzer();
-          }
-        });
-        hostConn.on("close", () => {
-          updateSyncBadge("⚪ Getrennt", false);
-          showToast("Verbindung zum Host getrennt");
-        });
-      });
-      peer.on("error", () => {
-        SFX.error();
-        updateSyncBadge("🔴 Code nicht gefunden", false);
-        showToast("Raum-Code nicht gefunden – Host muss online sein!");
-      });
-    }
-
-    function joinRoom(e) {
-      e.preventDefault();
-      const inp = document.getElementById("room-code-input");
-      const code = (inp.value || "").trim().toUpperCase();
-      if (!code) return showToast("Bitte Raum-Code eingeben");
-      if (typeof Peer === "undefined") return showToast("Sync-Bibliothek fehlt");
-      if (peer) peer.destroy();
-      peer = new Peer();
-      peer.on("open", () => {
-        hostConn = peer.connect(PEER_PREFIX + code);
-        hostConn.on("open", () => {
-          SFX.reveal();
-          updateSyncBadge(`🟢 Live #${code}`, true);
-          showToast(`Mit Raum ${code} verbunden! 🎉`);
-        });
-        hostConn.on("data", msg => {
-          if (msg && msg.type === "SYNC_STATE") {
-            const prevWinner = state.buzzerWinner;
-            applySyncSnapshot(msg.payload);
-            if (!prevWinner && state.buzzerWinner) SFX.buzzer();
-          }
-        });
-        hostConn.on("close", () => {
-          updateSyncBadge("⚪ Getrennt", false);
-          showToast("Verbindung zum Host getrennt");
-        });
-      });
-      peer.on("error", () => {
-        SFX.error();
-        updateSyncBadge("🔴 Code nicht gefunden", false);
-        showToast("Raum-Code nicht gefunden");
-      });
+    function showNet() {
+      const [dot, label] = isOnline() ? ["🟢", "Live"] : ["🔴", "Offline"];
+      document.getElementById("sync-dot").textContent = dot;
+      document.getElementById("sync-label").textContent = label;
     }
 
     function showToast(msg) {
@@ -755,23 +633,21 @@
     }
 
     function shuffleBoard() {
-      const values = [100, 200, 300, 400, 500];
-      state.board = QUESTION_POOL.map(cat => {
-        const shuffled = [...cat.items].sort(() => Math.random() - 0.5).slice(0, 5);
-        return {
-          cat: cat.cat,
-          cells: shuffled.map((item, idx) => ({
-            pts: values[idx],
-            q: item.q,
-            a: item.a,
-            used: false
-          }))
-        };
-      });
-      renderBoards();
-      broadcastState();
+      state.board = QUESTION_POOL.map((cat, cIdx) =>
+        makeColumn(cIdx, cat.items.map((_, i) => [i, false]).sort(() => Math.random() - 0.5).slice(0, 5)));
+      state.question = null;
+      commit();
       SFX.shuffle();
       showToast("Fragen neu gemischt!");
+    }
+
+    function newGame() {
+      if (!confirm("Neues Spiel? Alle Punkte werden auf 0 gesetzt.")) return;
+      state.players.forEach(p => { p.score = 0; });
+      state.buzzerWinner = null;
+      state.bonus = null;
+      state.live = "board";
+      shuffleBoard();
     }
 
     function setView(view) {
@@ -786,8 +662,13 @@
       });
       const labels = { home: "Lobby", bonus: "Bonus-Spiele", tv: "TV-Modus", player: "Spieler", mod: "Moderator" };
       document.getElementById("role-badge").textContent = state.isHost ? `👑 Host · ${labels[view] || "Lobby"}` : (labels[view] || "Lobby");
-      if (view === "bonus" && !state.activeBonus) openBonusGame("whoami");
-      renderAll();
+      if (view === "bonus" && !state.bonus) return openBonusGame("whoami");
+      if (state.isHost && view !== "player") {
+        state.live = { home: null, tv: "board", bonus: "bonus", mod: state.live || "board" }[view];
+        commit();
+      } else {
+        renderAll();
+      }
     }
 
     const BONUS_DATA = {
@@ -816,13 +697,16 @@
       impostor: ["Sushi", "Döner", "Kino", "Flughafen", "Pinguin", "Giraffe", "Zahnbürste", "Regenschirm", "Pilot", "Feuerwehrmann", "Strand", "Freizeitpark"]
     };
 
+    const BONUS_LISTS = { whoami: "whoami", tod: "tod_truth", would: "would", taboo: "taboo", estimate: "estimate", impostor: "impostor" };
+    const bonusList = b => BONUS_DATA[b.type === "tod" && b.dare ? "tod_dare" : BONUS_LISTS[b.type]];
+
     const usedBonus = {};
     function pickUnique(key, arr) {
       if (!usedBonus[key] || usedBonus[key].length >= arr.length) usedBonus[key] = [];
       const avail = arr.filter((_, i) => !usedBonus[key].includes(i));
       const idx = arr.indexOf(avail[Math.floor(Math.random() * avail.length)]);
       usedBonus[key].push(idx);
-      return arr[idx];
+      return idx;
     }
 
     function openBonusGame(type) {
@@ -831,58 +715,75 @@
         showToast("Nur der Host kann Spiele starten 🔒");
         return;
       }
-      state.activeBonus = type;
       SFX.select();
-      if (document.getElementById("view-bonus").classList.contains("hidden")) {
-        setView("bonus");
-        return;
-      }
-      const stage = document.getElementById("bonus-stage");
-      if (type === "whoami") {
-        const w = pickUnique("whoami", BONUS_DATA.whoami);
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">🤔 Wer bin ich?</div>
-          <div class="text-3xl sm:text-5xl font-black text-indigo-950">${w}</div>
+      state.bonus = { type, i: type === "tod" ? null : pickUnique(type, BONUS_DATA[BONUS_LISTS[type]]), reveal: false };
+      if (type === "impostor") state.bonus.impostor = state.players[Math.floor(Math.random() * state.players.length)]?.name || "Spieler 1";
+      setView("bonus");
+    }
+
+    function drawTod(dare) {
+      const key = dare ? "tod_dare" : "tod_truth";
+      state.bonus = { type: "tod", dare, i: pickUnique(key, BONUS_DATA[key]) };
+      commit();
+    }
+
+    function revealBonus() {
+      state.bonus.reveal = true;
+      commit();
+    }
+
+    // Host stage and player phones share this; only the host gets the buttons.
+    function bonusHtml(b, controls) {
+      const buttons = html => controls ? `<div class="flex flex-wrap justify-center gap-3">${html}</div>` : "";
+      const item = b.i === null ? null : bonusList(b)[b.i];
+      if (b.type === "whoami") {
+        return `<div class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">🤔 Wer bin ich?</div>
+          <div class="text-3xl sm:text-5xl font-black text-indigo-950">${item}</div>
           <p class="text-sm text-stone-600">Rateperson schaut kurz weg – alle anderen stellen &amp; beantworten Ja/Nein-Fragen!</p>
-          <div><button onclick="openBonusGame('whoami')" class="btn-spring btn-festive px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Figur</button></div>`;
-      } else if (type === "tod") {
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-rose-600">🔥 Wahrheit oder Pflicht</div>
-          <div id="tod-card" class="text-2xl sm:text-3xl font-black text-indigo-950">Wähle Wahrheit oder Pflicht!</div>
-          <div class="flex flex-wrap justify-center gap-3">
-            <button onclick="document.getElementById('tod-card').textContent='Wahrheit: '+pickUnique('tod_truth',BONUS_DATA.tod_truth)" class="btn-spring px-6 py-3 rounded-full bg-indigo-900 text-amber-50 text-sm font-bold">💬 Wahrheit</button>
-            <button onclick="document.getElementById('tod-card').textContent='Pflicht: '+pickUnique('tod_dare',BONUS_DATA.tod_dare)" class="btn-spring px-6 py-3 rounded-full bg-rose-600 text-white text-sm font-bold">🔥 Pflicht</button>
-          </div>`;
-      } else if (type === "would") {
-        const q = pickUnique("would", BONUS_DATA.would);
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">👉 Wer würde eher?</div>
-          <div class="text-2xl sm:text-4xl font-black text-indigo-950">${q}</div>
-          <p class="text-sm text-stone-600">Auf 3 zeigen alle gleichzeitig auf die Person!</p>
-          <div><button onclick="openBonusGame('would')" class="btn-spring btn-gold px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Frage</button></div>`;
-      } else if (type === "taboo") {
-        const c = pickUnique("taboo", BONUS_DATA.taboo);
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-teal-700">🚫 Tabu</div>
-          <div class="text-3xl sm:text-5xl font-black text-teal-950">${c.word}</div>
-          <div class="flex flex-wrap justify-center gap-2">${c.forbidden.map(f => `<span class="px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-800 text-sm font-bold">🚫 ${f}</span>`).join("")}</div>
-          <div><button onclick="openBonusGame('taboo')" class="btn-spring px-6 py-3 rounded-full bg-teal-700 text-white text-sm font-bold">🎲 Nächste Karte</button></div>`;
-      } else if (type === "estimate") {
-        const c = pickUnique("estimate", BONUS_DATA.estimate);
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-sky-700">🎯 Schätzfrage</div>
-          <div class="text-2xl sm:text-3xl font-black text-indigo-950">${c.q}</div>
-          <div id="est-ans" class="hidden inline-block mx-auto px-5 py-2.5 rounded-full bg-emerald-600 text-white text-lg font-black">Lösung: ${c.a}</div>
-          <div class="flex flex-wrap justify-center gap-3">
-            <button onclick="document.getElementById('est-ans').classList.remove('hidden')" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Lösung zeigen</button>
-            <button onclick="openBonusGame('estimate')" class="btn-spring px-6 py-3 rounded-full bg-sky-700 text-white text-sm font-bold">🎲 Nächste Frage</button>
-          </div>`;
-      } else if (type === "impostor") {
-        const word = pickUnique("impostor", BONUS_DATA.impostor);
-        const imp = state.players[Math.floor(Math.random() * state.players.length)]?.name || "Spieler 1";
-        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
-          <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht!</p>
-          <div id="imp-box" class="hidden p-4 rounded-2xl bg-purple-950 text-amber-200 text-base font-bold">Wort: ${word} &nbsp;|&nbsp; Impostor: ${imp}</div>
-          <div class="flex flex-wrap justify-center gap-3">
-            <button onclick="document.getElementById('imp-box').classList.remove('hidden')" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Auflösen</button>
-            <button onclick="openBonusGame('impostor')" class="btn-spring px-6 py-3 rounded-full bg-purple-800 text-white text-sm font-bold">🎲 Neue Runde</button>
-          </div>`;
+          ${buttons(`<button onclick="openBonusGame('whoami')" class="btn-spring btn-festive px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Figur</button>`)}`;
       }
+      if (b.type === "tod") {
+        return `<div class="text-xs font-extrabold uppercase tracking-widest text-rose-600">🔥 Wahrheit oder Pflicht</div>
+          <div class="text-2xl sm:text-3xl font-black text-indigo-950">${item ? (b.dare ? "Pflicht: " : "Wahrheit: ") + item : "Wähle Wahrheit oder Pflicht!"}</div>
+          ${buttons(`<button onclick="drawTod(false)" class="btn-spring px-6 py-3 rounded-full bg-indigo-900 text-amber-50 text-sm font-bold">💬 Wahrheit</button>
+            <button onclick="drawTod(true)" class="btn-spring px-6 py-3 rounded-full bg-rose-600 text-white text-sm font-bold">🔥 Pflicht</button>`)}`;
+      }
+      if (b.type === "would") {
+        return `<div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">👉 Wer würde eher?</div>
+          <div class="text-2xl sm:text-4xl font-black text-indigo-950">${item}</div>
+          <p class="text-sm text-stone-600">Auf 3 zeigen alle gleichzeitig auf die Person!</p>
+          ${buttons(`<button onclick="openBonusGame('would')" class="btn-spring btn-gold px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Frage</button>`)}`;
+      }
+      if (b.type === "taboo") {
+        return `<div class="text-xs font-extrabold uppercase tracking-widest text-teal-700">🚫 Tabu</div>
+          <div class="text-3xl sm:text-5xl font-black text-teal-950">${item.word}</div>
+          <div class="flex flex-wrap justify-center gap-2">${item.forbidden.map(f => `<span class="px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-800 text-sm font-bold">🚫 ${f}</span>`).join("")}</div>
+          ${buttons(`<button onclick="openBonusGame('taboo')" class="btn-spring px-6 py-3 rounded-full bg-teal-700 text-white text-sm font-bold">🎲 Nächste Karte</button>`)}`;
+      }
+      if (b.type === "estimate") {
+        return `<div class="text-xs font-extrabold uppercase tracking-widest text-sky-700">🎯 Schätzfrage</div>
+          <div class="text-2xl sm:text-3xl font-black text-indigo-950">${item.q}</div>
+          ${b.reveal ? `<div class="inline-block mx-auto px-5 py-2.5 rounded-full bg-emerald-600 text-white text-lg font-black">Lösung: ${item.a}</div>` : ""}
+          ${buttons(`<button onclick="revealBonus()" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Lösung zeigen</button>
+            <button onclick="openBonusGame('estimate')" class="btn-spring px-6 py-3 rounded-full bg-sky-700 text-white text-sm font-bold">🎲 Nächste Frage</button>`)}`;
+      }
+      return `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
+          <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht!</p>
+          ${b.reveal ? `<div class="p-4 rounded-2xl bg-purple-950 text-amber-200 text-base font-bold">Wort: ${item} &nbsp;|&nbsp; Impostor: ${esc(b.impostor)}</div>` : ""}
+          ${buttons(`<button onclick="revealBonus()" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Auflösen</button>
+            <button onclick="openBonusGame('impostor')" class="btn-spring px-6 py-3 rounded-full bg-purple-800 text-white text-sm font-bold">🎲 Neue Runde</button>`)}`;
+    }
+
+    function playerLiveHtml() {
+      if (state.live === "bonus" && state.bonus) return bonusHtml(state.bonus, false);
+      if (state.live === "board" && state.question) {
+        const col = state.board[state.question.cIdx];
+        const cell = col.cells[state.question.rIdx];
+        return `<div class="text-xs font-bold uppercase text-stone-500">${col.cat} · ${cell.pts} Punkte</div>
+          <div class="text-2xl font-black leading-snug">${cell.q}</div>
+          ${state.question.revealed ? `<div class="p-4 rounded-2xl bg-stone-900 text-stone-50 text-base font-bold">Antwort: ${cell.a}</div>` : ""}`;
+      }
+      return `<div class="text-sm font-bold text-stone-600">${state.live === "board" ? "Das Spiel läuft. Gleich kommt die nächste Frage…" : "Warte auf den Host…"}</div>`;
     }
 
     function openPinModal(afterUnlock) {
@@ -901,13 +802,11 @@
       if (val === state.pin) {
         state.isHost = true;
         SFX.reveal();
-        startHostSync();
         const next = state.pendingAction;
         closePinModal();
-        showToast(`Host entsperrt! Raum-Code: ${state.roomCode} 👑`);
+        showToast("Host entsperrt! 👑");
         if (next) next();
         else setView("mod");
-        renderAll();
       } else {
         SFX.error();
         showToast("Falscher PIN");
@@ -940,32 +839,39 @@
     }
 
     function openQuestion(cIdx, rIdx) {
-      const col = state.board[cIdx];
-      const cell = col.cells[rIdx];
-      if (!cell || cell.used) return;
+      if (state.board[cIdx].cells[rIdx].used) return;
       SFX.select();
-      state.activeCell = { cIdx, rIdx };
-      state.showAnswer = false;
-      syncQuestionModal();
-      broadcastState();
+      state.question = { cIdx, rIdx, revealed: false };
+      state.buzzerWinner = null;
+      state.live = "board";
+      commit();
     }
 
     function revealAnswer() {
       SFX.reveal();
-      state.showAnswer = true;
-      document.getElementById("q-answer-box").classList.remove("hidden");
-      broadcastState();
+      state.question.revealed = true;
+      commit();
     }
 
     function closeQuestion(markUsed) {
-      if (markUsed && state.activeCell) {
-        state.board[state.activeCell.cIdx].cells[state.activeCell.rIdx].used = true;
-        renderBoards();
-      }
-      state.activeCell = null;
-      state.showAnswer = false;
-      document.getElementById("modal-question").classList.add("hidden");
-      broadcastState();
+      if (markUsed) state.board[state.question.cIdx].cells[state.question.rIdx].used = true;
+      state.question = null;
+      commit();
+    }
+
+    function renderQuestion() {
+      const open = state.isHost && state.question;
+      document.getElementById("modal-question").classList.toggle("hidden", !open);
+      if (!open) return;
+      const col = state.board[state.question.cIdx];
+      const cell = col.cells[state.question.rIdx];
+      document.getElementById("q-cat").textContent = col.cat;
+      document.getElementById("q-pts").textContent = cell.pts + " Punkte";
+      document.getElementById("q-text").textContent = cell.q;
+      const ans = document.getElementById("q-answer-box");
+      ans.textContent = "Antwort: " + cell.a;
+      ans.classList.toggle("hidden", !state.question.revealed);
+      document.getElementById("q-buzzer").textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat gebuzzert!` : "";
     }
 
     function addPlayer(e) {
@@ -975,15 +881,13 @@
       if (!name) return;
       state.players.push({ id: "p_" + Date.now(), name, score: 0 });
       inp.value = "";
-      renderAll();
-      broadcastState();
+      commit();
       showToast(name + " hinzugefügt");
     }
 
     function removePlayer(id) {
       state.players = state.players.filter(p => p.id !== id);
-      renderAll();
-      broadcastState();
+      commit();
     }
 
     function changeScore(id, delta) {
@@ -991,48 +895,42 @@
       if (p) {
         p.score += delta;
         if (delta > 0) SFX.plus(); else SFX.minus();
-        renderAll();
-        broadcastState();
+        commit();
       }
     }
 
     function selectPlayer(id) {
       state.selectedPlayerId = id;
+      localStorage.setItem("silvester-player", id);
       renderAll();
     }
 
     function pressBuzzer() {
-      const p = state.players.find(x => x.id === state.selectedPlayerId) || state.players[0];
-      if (!p) return;
-      if (hostConn && hostConn.open) {
-        hostConn.send({ type: "BUZZ", name: p.name });
-        SFX.buzzer();
-        return;
-      }
-      if (!state.buzzerWinner) {
-        state.buzzerWinner = p.name;
-        SFX.buzzer();
-        showToast(p.name + " hat gebuzzert!");
-        renderAll();
-        broadcastState();
-      }
+      const p = state.players.find(x => x.id === state.selectedPlayerId);
+      if (!p) return showToast("Wähle zuerst deinen Namen");
+      if (state.buzzerWinner) return;
+      if (state.isHost) return registerBuzz(p.id);
+      if (!isOnline()) return showToast("Keine Verbindung zum Host");
+      send("/buzz", p.id + ":" + Math.random().toString(36).slice(2), { qos: 1 });
     }
 
     function resetBuzzer() {
       SFX.click();
       state.buzzerWinner = null;
-      renderAll();
-      broadcastState();
+      commit();
     }
 
     function renderAll() {
       renderBoards();
+      renderQuestion();
+      document.getElementById("player-live").innerHTML = playerLiveHtml();
+      document.getElementById("bonus-stage").innerHTML = state.bonus ? bonusHtml(state.bonus, true) : "";
 
       const tvScore = document.getElementById("tv-scoreboard");
       if (tvScore) {
         tvScore.innerHTML = state.players.map(p => `
           <div class="panel rounded-2xl p-4 text-center ${state.buzzerWinner === p.name ? "ring-2 ring-stone-900" : ""}">
-            <div class="text-xs font-bold text-stone-500 truncate">${p.name}</div>
+            <div class="text-xs font-bold text-stone-500 truncate">${esc(p.name)}</div>
             <div class="text-2xl font-black mt-1">${p.score}</div>
           </div>
         `).join("");
@@ -1040,11 +938,15 @@
 
       const sel = document.getElementById("player-select");
       if (sel) {
-        sel.innerHTML = state.players.map(p => `<option value="${p.id}" ${p.id === state.selectedPlayerId ? "selected" : ""}>${p.name}</option>`).join("");
+        const known = state.players.some(p => p.id === state.selectedPlayerId);
+        const html = `<option value="" disabled ${known ? "" : "selected"}>Name wählen…</option>` +
+          state.players.map(p => `<option value="${p.id}" ${p.id === state.selectedPlayerId ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+        // Rebuilding would close the picker on a phone while someone is choosing.
+        if (sel._html !== html) sel.innerHTML = sel._html = html;
       }
-      const activeP = state.players.find(x => x.id === state.selectedPlayerId) || state.players[0];
+      const activeP = state.players.find(x => x.id === state.selectedPlayerId);
       const pill = document.getElementById("player-score-pill");
-      if (pill && activeP) pill.textContent = activeP.score + " Punkte";
+      if (pill) pill.textContent = (activeP ? activeP.score : 0) + " Punkte";
 
       const bStat = document.getElementById("buzzer-status");
       if (bStat) bStat.textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat zuerst gedrückt!` : "Bereit zum Drücken";
@@ -1057,7 +959,7 @@
         modPlayers.innerHTML = state.players.map(p => `
           <div class="rounded-2xl border border-stone-900/12 bg-white/80 p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-bold text-sm truncate">${p.name}</div>
+              <div class="font-bold text-sm truncate">${esc(p.name)}</div>
               <div class="text-xs font-black text-stone-500">${p.score} Pkt.</div>
             </div>
             <div class="flex items-center gap-1">
@@ -1112,6 +1014,7 @@
       shuffleBoard();
       renderAll();
       initAmbientConfetti();
+      connectSync();
     };
   </script>
 </body>
