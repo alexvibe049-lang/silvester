@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Silvester Jeopardy 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -12,9 +13,9 @@
     :root {
       color-scheme: light;
       --cream-bg: #f6efe2;
-      --cream-surface: rgba(255, 252, 245, 0.9);
+      --cream-surface: rgba(255, 252, 245, 0.96);
       --cream-surface-strong: #fffdf8;
-      --cream-border: rgba(180, 134, 45, 0.22);
+      --cream-border: rgba(180, 134, 45, 0.25);
       --cream-ink: #1f1b18;
       --cream-muted: #6b6156;
       --gold: #d49b27;
@@ -40,6 +41,22 @@
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
+    .panel {
+      background: var(--cream-surface);
+      border: 1px solid var(--cream-border);
+      box-shadow: 0 18px 44px rgba(31, 27, 24, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fffdf8;
+      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.3);
+    }
+    .btn-spring {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .btn-spring:active { transform: scale(0.95); }
     #confetti-layer {
       position: fixed;
       inset: 0;
@@ -110,13 +127,6 @@
       opacity: 1;
       transform: translateY(0) scale(1);
     }
-    .panel {
-      background: var(--cream-surface-strong);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--cream-border);
-      box-shadow: 0 18px 46px rgba(31, 27, 24, 0.14);
-    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -139,6 +149,7 @@
       </button>
       <div class="flex items-center gap-2">
         <span id="role-badge" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-indigo-950/5 border border-indigo-900/15 text-xs font-bold text-indigo-950">Lobby</span>
+        <span id="sync-badge" class="inline-flex px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700">⚪ Offline</span>
         <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-spring px-3 py-2 rounded-full bg-white/80 border border-amber-500/30 text-amber-950 text-xs font-extrabold shadow-sm" title="Sound an/aus">🔊</button>
         <button onclick="burstConfetti(36); SFX.confetti();" class="btn-spring px-3 py-2 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-white text-xs font-extrabold shadow-md" title="Konfetti!">🎊</button>
         <button onclick="setView('bonus')" class="btn-spring px-3.5 py-2 rounded-full bg-amber-100 border border-amber-500/35 text-amber-950 text-xs font-bold">🎉 Bonus-Spiele</button>
@@ -267,6 +278,17 @@
 
     <!-- PLAYER VIEW -->
     <section id="view-player" class="hidden max-w-md mx-auto space-y-5">
+      <div class="panel rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold uppercase tracking-widest text-stone-500">Live-Verbindung</div>
+          <span id="player-sync-status" class="text-[11px] font-bold text-stone-500">⚪ Nicht verbunden</span>
+        </div>
+        <form onsubmit="joinRoom(event)" class="flex gap-2">
+          <input id="room-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="Raum-Code (z.B. 1234)" class="flex-1 px-4 py-2.5 rounded-2xl border border-stone-900/15 bg-white text-sm font-bold tracking-wider focus:outline-none" />
+          <button type="submit" class="btn-spring px-4 py-2.5 rounded-2xl bg-indigo-950 text-amber-200 text-xs font-bold">Verbinden</button>
+        </form>
+      </div>
+
       <div class="panel rounded-3xl p-6 text-center space-y-4">
         <div class="text-xs font-bold uppercase tracking-widest text-stone-500">Dein Name</div>
         <select id="player-select" onchange="selectPlayer(this.value)" class="w-full px-4 py-3 rounded-2xl border border-stone-900/15 bg-white text-sm font-bold focus:outline-none"></select>
@@ -287,6 +309,7 @@
         <div>
           <h2 class="text-2xl font-black">Moderator-Pult</h2>
           <p class="text-xs text-stone-500" id="mod-buzzer-info">Kein aktiver Buzzer</p>
+          <p class="text-xs font-extrabold text-emerald-700 mt-1" id="mod-room-info">Raum-Code wird erstellt…</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="resetBuzzer()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Buzzer freigeben</button>
@@ -356,7 +379,6 @@
         return ctx;
       }
 
-      // Entsperrt Audio auf iOS/Safari & Chrome beim allerersten Klick
       function unlockAudio() {
         const a = getCtx();
         if (a && a.state === 'suspended') a.resume();
@@ -485,6 +507,7 @@
     const state = {
       pin: "2027",
       isHost: false,
+      roomCode: String(Math.floor(1000 + Math.random() * 9000)),
       pendingAction: null,
       players: [
         { id: "p1", name: "Denis", score: 0 },
@@ -495,8 +518,146 @@
       selectedPlayerId: "p1",
       buzzerWinner: null,
       board: [],
-      activeCell: null
+      activeCell: null,
+      showAnswer: false
     };
+
+    // =========================================================================
+    // LIVE-SYNC ENGINE (PeerJS / WebRTC – kostenlos, ohne Server & Login)
+    // =========================================================================
+    let peer = null;
+    let hostConn = null;
+    let clientConns = [];
+    const PEER_PREFIX = "silvester-jeopardy-2027-";
+
+    function updateSyncBadge(text, ok = false) {
+      const b = document.getElementById("sync-badge");
+      if (b) {
+        b.textContent = text;
+        b.className = ok
+          ? "inline-flex px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-bold text-emerald-900"
+          : "inline-flex px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700";
+      }
+      const p = document.getElementById("player-sync-status");
+      if (p) p.textContent = ok ? "🟢 Live verbunden" : "⚪ Nicht verbunden";
+      const m = document.getElementById("mod-room-info");
+      if (m && state.isHost) {
+        m.textContent = `📡 Raum-Code: ${state.roomCode} (${clientConns.length} verbunden)`;
+      }
+    }
+
+    function getSyncSnapshot() {
+      return {
+        players: state.players,
+        buzzerWinner: state.buzzerWinner,
+        board: state.board,
+        activeCell: state.activeCell,
+        showAnswer: state.showAnswer
+      };
+    }
+
+    function applySyncSnapshot(data) {
+      if (!data) return;
+      if (Array.isArray(data.players)) state.players = data.players;
+      state.buzzerWinner = data.buzzerWinner || null;
+      if (Array.isArray(data.board) && data.board.length) state.board = data.board;
+      state.activeCell = data.activeCell || null;
+      state.showAnswer = !!data.showAnswer;
+      syncQuestionModal();
+      renderAll();
+    }
+
+    function syncQuestionModal() {
+      const modal = document.getElementById("modal-question");
+      if (!modal) return;
+      if (state.activeCell && state.board[state.activeCell.cIdx]) {
+        const col = state.board[state.activeCell.cIdx];
+        const cell = col.cells[state.activeCell.rIdx];
+        document.getElementById("q-cat").textContent = col.cat;
+        document.getElementById("q-pts").textContent = cell.pts + " Punkte";
+        document.getElementById("q-text").textContent = cell.q;
+        const ans = document.getElementById("q-answer-box");
+        ans.textContent = "Antwort: " + cell.a;
+        ans.classList.toggle("hidden", !state.showAnswer);
+        modal.classList.remove("hidden");
+      } else {
+        modal.classList.add("hidden");
+      }
+    }
+
+    function broadcastState() {
+      if (!state.isHost) return;
+      const msg = { type: "SYNC_STATE", payload: getSyncSnapshot() };
+      clientConns.forEach(c => {
+        if (c && c.open) c.send(msg);
+      });
+    }
+
+    function startHostSync() {
+      if (typeof Peer === "undefined") return;
+      if (peer) peer.destroy();
+      peer = new Peer(PEER_PREFIX + state.roomCode);
+      peer.on("open", () => {
+        updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
+      });
+      peer.on("connection", conn => {
+        clientConns.push(conn);
+        conn.on("open", () => {
+          conn.send({ type: "SYNC_STATE", payload: getSyncSnapshot() });
+          updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
+        });
+        conn.on("data", msg => {
+          if (msg && msg.type === "BUZZ" && !state.buzzerWinner) {
+            state.buzzerWinner = msg.name;
+            SFX.buzzer();
+            showToast(msg.name + " hat gebuzzert!");
+            renderAll();
+            broadcastState();
+          }
+        });
+        conn.on("close", () => {
+          clientConns = clientConns.filter(c => c !== conn);
+          updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
+        });
+      });
+      peer.on("error", () => {
+        updateSyncBadge("🟡 Sync neu verbinden…", false);
+      });
+    }
+
+    function joinRoom(e) {
+      e.preventDefault();
+      const inp = document.getElementById("room-code-input");
+      const code = (inp.value || "").trim().toUpperCase();
+      if (!code) return showToast("Bitte Raum-Code eingeben");
+      if (typeof Peer === "undefined") return showToast("Sync-Bibliothek fehlt");
+      if (peer) peer.destroy();
+      peer = new Peer();
+      peer.on("open", () => {
+        hostConn = peer.connect(PEER_PREFIX + code);
+        hostConn.on("open", () => {
+          SFX.reveal();
+          updateSyncBadge(`🟢 Live #${code}`, true);
+          showToast(`Mit Raum ${code} verbunden! 🎉`);
+        });
+        hostConn.on("data", msg => {
+          if (msg && msg.type === "SYNC_STATE") {
+            const prevWinner = state.buzzerWinner;
+            applySyncSnapshot(msg.payload);
+            if (!prevWinner && state.buzzerWinner) SFX.buzzer();
+          }
+        });
+        hostConn.on("close", () => {
+          updateSyncBadge("⚪ Getrennt", false);
+          showToast("Verbindung zum Host getrennt");
+        });
+      });
+      peer.on("error", () => {
+        SFX.error();
+        updateSyncBadge("🔴 Code nicht gefunden", false);
+        showToast("Raum-Code nicht gefunden");
+      });
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -521,6 +682,7 @@
         };
       });
       renderBoards();
+      broadcastState();
       SFX.shuffle();
       showToast("Fragen neu gemischt!");
     }
@@ -652,9 +814,10 @@
       if (val === state.pin) {
         state.isHost = true;
         SFX.reveal();
+        startHostSync();
         const next = state.pendingAction;
         closePinModal();
-        showToast("Host entsperrt! 👑");
+        showToast(`Host entsperrt! Raum-Code: ${state.roomCode} 👑`);
         if (next) next();
         else setView("mod");
       } else {
@@ -694,18 +857,16 @@
       if (!cell || cell.used) return;
       SFX.select();
       state.activeCell = { cIdx, rIdx };
-      document.getElementById("q-cat").textContent = col.cat;
-      document.getElementById("q-pts").textContent = cell.pts + " Punkte";
-      document.getElementById("q-text").textContent = cell.q;
-      const ans = document.getElementById("q-answer-box");
-      ans.textContent = "Antwort: " + cell.a;
-      ans.classList.add("hidden");
-      document.getElementById("modal-question").classList.remove("hidden");
+      state.showAnswer = false;
+      syncQuestionModal();
+      broadcastState();
     }
 
     function revealAnswer() {
       SFX.reveal();
+      state.showAnswer = true;
       document.getElementById("q-answer-box").classList.remove("hidden");
+      broadcastState();
     }
 
     function closeQuestion(markUsed) {
@@ -714,7 +875,9 @@
         renderBoards();
       }
       state.activeCell = null;
+      state.showAnswer = false;
       document.getElementById("modal-question").classList.add("hidden");
+      broadcastState();
     }
 
     function addPlayer(e) {
@@ -725,12 +888,14 @@
       state.players.push({ id: "p_" + Date.now(), name, score: 0 });
       inp.value = "";
       renderAll();
+      broadcastState();
       showToast(name + " hinzugefügt");
     }
 
     function removePlayer(id) {
       state.players = state.players.filter(p => p.id !== id);
       renderAll();
+      broadcastState();
     }
 
     function changeScore(id, delta) {
@@ -739,6 +904,7 @@
         p.score += delta;
         if (delta > 0) SFX.plus(); else SFX.minus();
         renderAll();
+        broadcastState();
       }
     }
 
@@ -750,11 +916,17 @@
     function pressBuzzer() {
       const p = state.players.find(x => x.id === state.selectedPlayerId) || state.players[0];
       if (!p) return;
+      if (hostConn && hostConn.open) {
+        hostConn.send({ type: "BUZZ", name: p.name });
+        SFX.buzzer();
+        return;
+      }
       if (!state.buzzerWinner) {
         state.buzzerWinner = p.name;
         SFX.buzzer();
         showToast(p.name + " hat gebuzzert!");
         renderAll();
+        broadcastState();
       }
     }
 
@@ -762,6 +934,7 @@
       SFX.click();
       state.buzzerWinner = null;
       renderAll();
+      broadcastState();
     }
 
     function renderAll() {
@@ -808,84 +981,6 @@
         `).join("");
       }
     }
-
-    function initThreeBackground() {
-      const canvas = document.getElementById("three-bg");
-      if (!canvas || typeof THREE === "undefined") return;
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.z = 8;
-
-      const geo = new THREE.IcosahedronGeometry(1.4, 1);
-      const wire = new THREE.WireframeGeometry(geo);
-      const mat = new THREE.LineBasicMaterial({ color: 0xd49b27, transparent: true, opacity: 0.24 });
-      const mesh = new THREE.LineSegments(wire, mat);
-      scene.add(mesh);
-
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      function animate() {
-        requestAnimationFrame(animate);
-        mesh.rotation.x += 0.0012;
-        mesh.rotation.y += 0.0018;
-        renderer.render(scene, camera);
-      }
-      animate();
-    }
-
-    function initWebGLHero() {
-      const canvas = document.getElementById("hero-webgl");
-      if (!canvas || typeof THREE === "undefined") return;
-      const w = canvas.clientWidth || 320;
-      const h = canvas.clientHeight || 300;
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(w, h, false);
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-      camera.position.z = 5;
-
-      const light1 = new THREE.DirectionalLight(0xffe096, 1.8);
-      light1.position.set(3, 4, 5);
-      const light2 = new THREE.DirectionalLight(0xfb7185, 1.1);
-      light2.position.set(-4, -2, 3);
-      scene.add(light1, light2, new THREE.AmbientLight(0xfff8e7, 0.85));
-
-      const core = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.75, 0),
-        new THREE.MeshStandardMaterial({ color: 0xd49b27, roughness: 0.22, metalness: 0.85 })
-      );
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(1.1, 0.03, 16, 80),
-        new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.25, metalness: 0.72 })
-      );
-      scene.add(core, ring);
-
-      function animate() {
-        requestAnimationFrame(animate);
-        core.rotation.x += 0.006;
-        core.rotation.y += 0.009;
-        ring.rotation.x = Math.PI / 3;
-        ring.rotation.z -= 0.005;
-        renderer.render(scene, camera);
-      }
-      animate();
-    }
-
-    window.addEventListener("scroll", () => {
-      const s = window.scrollY;
-      const d = document.documentElement.scrollHeight - window.innerHeight;
-      document.getElementById("scroll-progress").style.width = d > 0 ? (s / d) * 100 + "%" : "0%";
-    });
 
     function initAmbientConfetti() {
       const layer = document.getElementById("confetti-layer");
