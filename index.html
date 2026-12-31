@@ -309,7 +309,10 @@
         <div>
           <h2 class="text-2xl font-black">Moderator-Pult</h2>
           <p class="text-xs text-stone-500" id="mod-buzzer-info">Kein aktiver Buzzer</p>
-          <p class="text-xs font-extrabold text-emerald-700 mt-1" id="mod-room-info">Raum-Code wird erstellt…</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <span class="px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs sm:text-sm font-black text-emerald-900" id="mod-room-info">📡 Raum-Code: ----</span>
+            <button onclick="copyRoomCode()" class="btn-spring px-3 py-1.5 rounded-full bg-white border border-stone-900/15 text-xs font-bold">📋 Code kopieren</button>
+          </div>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="resetBuzzer()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Buzzer freigeben</button>
@@ -530,6 +533,49 @@
     let clientConns = [];
     const PEER_PREFIX = "silvester-jeopardy-2027-";
 
+    function getSyncSnapshot() {
+      return {
+        players: state.players,
+        buzzerWinner: state.buzzerWinner,
+        board: state.board,
+        activeCell: state.activeCell,
+        showAnswer: state.showAnswer
+      };
+    }
+
+    function syncQuestionModal() {
+      const modal = document.getElementById("modal-question");
+      if (!modal) return;
+      if (!state.activeCell || !state.board[state.activeCell.cIdx]) {
+        modal.classList.add("hidden");
+        return;
+      }
+      const col = state.board[state.activeCell.cIdx];
+      const cell = col.cells[state.activeCell.rIdx];
+      if (!cell) {
+        modal.classList.add("hidden");
+        return;
+      }
+      document.getElementById("q-cat").textContent = col.cat;
+      document.getElementById("q-pts").textContent = cell.pts + " Punkte";
+      document.getElementById("q-text").textContent = cell.q;
+      const ans = document.getElementById("q-answer-box");
+      ans.textContent = "Antwort: " + cell.a;
+      ans.classList.toggle("hidden", !state.showAnswer);
+      modal.classList.remove("hidden");
+    }
+
+    function applySyncSnapshot(payload) {
+      if (!payload) return;
+      if (Array.isArray(payload.players)) state.players = payload.players;
+      state.buzzerWinner = payload.buzzerWinner || null;
+      if (Array.isArray(payload.board) && payload.board.length) state.board = payload.board;
+      state.activeCell = payload.activeCell || null;
+      state.showAnswer = Boolean(payload.showAnswer);
+      renderAll();
+      syncQuestionModal();
+    }
+
     function updateSyncBadge(text, ok = false) {
       const b = document.getElementById("sync-badge");
       if (b) {
@@ -546,42 +592,15 @@
       }
     }
 
-    function getSyncSnapshot() {
-      return {
-        players: state.players,
-        buzzerWinner: state.buzzerWinner,
-        board: state.board,
-        activeCell: state.activeCell,
-        showAnswer: state.showAnswer
-      };
-    }
-
-    function applySyncSnapshot(data) {
-      if (!data) return;
-      if (Array.isArray(data.players)) state.players = data.players;
-      state.buzzerWinner = data.buzzerWinner || null;
-      if (Array.isArray(data.board) && data.board.length) state.board = data.board;
-      state.activeCell = data.activeCell || null;
-      state.showAnswer = !!data.showAnswer;
-      syncQuestionModal();
-      renderAll();
-    }
-
-    function syncQuestionModal() {
-      const modal = document.getElementById("modal-question");
-      if (!modal) return;
-      if (state.activeCell && state.board[state.activeCell.cIdx]) {
-        const col = state.board[state.activeCell.cIdx];
-        const cell = col.cells[state.activeCell.rIdx];
-        document.getElementById("q-cat").textContent = col.cat;
-        document.getElementById("q-pts").textContent = cell.pts + " Punkte";
-        document.getElementById("q-text").textContent = cell.q;
-        const ans = document.getElementById("q-answer-box");
-        ans.textContent = "Antwort: " + cell.a;
-        ans.classList.toggle("hidden", !state.showAnswer);
-        modal.classList.remove("hidden");
+    function copyRoomCode() {
+      if (!state.roomCode) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(state.roomCode).then(() => {
+          SFX.click();
+          showToast(`Raum-Code ${state.roomCode} kopiert! 📋`);
+        });
       } else {
-        modal.classList.add("hidden");
+        showToast(`Raum-Code: ${state.roomCode}`);
       }
     }
 
@@ -594,7 +613,13 @@
     }
 
     function startHostSync() {
-      if (typeof Peer === "undefined") return;
+      updateSyncBadge(`🟡 Code: ${state.roomCode}`, false);
+      const m = document.getElementById("mod-room-info");
+      if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (startet…)`;
+      if (typeof Peer === "undefined") {
+        if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (Offline-Modus)`;
+        return;
+      }
       if (peer) peer.destroy();
       peer = new Peer(PEER_PREFIX + state.roomCode);
       peer.on("open", () => {
@@ -820,6 +845,7 @@
         showToast(`Host entsperrt! Raum-Code: ${state.roomCode} 👑`);
         if (next) next();
         else setView("mod");
+        renderAll();
       } else {
         SFX.error();
         showToast("Falscher PIN");
