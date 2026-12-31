@@ -358,6 +358,7 @@
         <button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button>
         <button onclick="revealAnswer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Antwort zeigen</button>
         <button id="q-correct" onclick="answerCorrect()" class="btn-spring px-5 py-2.5 rounded-full bg-emerald-700 text-white text-sm font-bold disabled:opacity-40"></button>
+        <button id="q-wrong" onclick="answerWrong()" class="btn-spring px-5 py-2.5 rounded-full bg-rose-700 text-white text-sm font-bold disabled:opacity-40"></button>
         <button onclick="closeQuestion(true)" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-bold">Als erledigt schließen</button>
         <button onclick="closeQuestion(false)" class="btn-spring px-4 py-2.5 rounded-full text-sm font-semibold text-stone-600">Schließen</button>
       </div>
@@ -469,7 +470,21 @@
           { q: "Wie heißt der letzte Tag des Jahres in Deutschland?", a: "Silvester" },
           { q: "Welcher TV-Sketch läuft jedes Jahr an Silvester?", a: "Dinner for One" },
           { q: "Mit welchem Silvesterbrauch sagte man früher die Zukunft voraus?", a: "Bleigießen (heute Wachsgießen)" },
-          { q: "In welcher Stadt fällt der berühmte New Year’s Eve Ball?", a: "New York (Times Square)" }
+          { q: "In welcher Stadt fällt der berühmte New Year’s Eve Ball?", a: "New York (Times Square)" },
+          { q: "Von welcher Zahl zählt man an Silvester meist herunter?", a: "10" },
+          { q: "In welcher Stadt steht das Brandenburger Tor, an dem groß Silvester gefeiert wird?", a: "Berlin" },
+          { q: "Welches Tier aus Marzipan verschenkt man als Glücksbringer?", a: "Schwein" },
+          { q: "Welche Pflanze bringt mit vier Blättern Glück?", a: "Klee" },
+          { q: "Wie heißt der Butler in 'Dinner for One'?", a: "James" },
+          { q: "Den wievielten Geburtstag feiert Miss Sophie in 'Dinner for One'?", a: "Den 90." },
+          { q: "Welcher Inselstaat im Pazifik begrüßt das neue Jahr als Erster?", a: "Kiribati" },
+          { q: "Wie heißt das Silvesterfest in Schottland?", a: "Hogmanay" },
+          { q: "Nach wem ist Silvester benannt?", a: "Papst Silvester I." },
+          { q: "In welchem Land wirft man an Silvester altes Geschirr vor die Türen von Freunden?", a: "Dänemark" },
+          { q: "Welche Farbe hat die Glücksunterwäsche an Silvester in Italien?", a: "Rot" },
+          { q: "In welchem Land läuten Tempelglocken zum Jahreswechsel 108-mal?", a: "Japan" },
+          { q: "In welchem Land wurde das Schwarzpulver erfunden?", a: "China" },
+          { q: "Welcher Beruf mit schwarzer Kleidung gilt als Glücksbringer?", a: "Schornsteinfeger" }
         ]
       },
       {
@@ -480,7 +495,21 @@
           { q: "Welches Instrument hat 88 Tasten?", a: "Klavier" },
           { q: "Wer sang 'Bohemian Rhapsody'?", a: "Queen" },
           { q: "Wie heißt die bekannteste Oper von Wolfgang Amadeus Mozart?", a: "Die Zauberflöte" },
-          { q: "Welche Stadt gilt als Geburtsort von Techno in Deutschland?", a: "Berlin" }
+          { q: "Welche Stadt gilt als Geburtsort von Techno in Deutschland?", a: "Berlin" },
+          { q: "Wie viele Saiten hat eine klassische Gitarre?", a: "6" },
+          { q: "In welcher Band spielten John, Paul, George und Ringo?", a: "The Beatles" },
+          { q: "Wer sang 'Atemlos durch die Nacht'?", a: "Helene Fischer" },
+          { q: "Wer sang '99 Luftballons'?", a: "Nena" },
+          { q: "Wer komponierte 'Für Elise'?", a: "Ludwig van Beethoven" },
+          { q: "Wer sang 'Rolling in the Deep'?", a: "Adele" },
+          { q: "Aus welchem Land kommt die Band U2?", a: "Irland" },
+          { q: "Wie viele Linien hat ein Notensystem?", a: "5" },
+          { q: "Wer sang 'Shape of You'?", a: "Ed Sheeran" },
+          { q: "Wer komponierte 'Die vier Jahreszeiten'?", a: "Antonio Vivaldi" },
+          { q: "Welche deutsche Band sang 'Wind of Change'?", a: "Scorpions" },
+          { q: "Wer gewann 2010 den Eurovision Song Contest für Deutschland?", a: "Lena" },
+          { q: "Welches Instrument spielte Louis Armstrong?", a: "Trompete" },
+          { q: "Wie hieß der Sänger von Queen?", a: "Freddie Mercury" }
         ]
       },
       {
@@ -491,7 +520,21 @@
           { q: "Wie viele Herzen hat ein Oktopus?", a: "3" },
           { q: "In welchem Jahr fiel die Berliner Mauer?", a: "1989" },
           { q: "Wie heißt der höchste Berg der Erde?", a: "Mount Everest" },
-          { q: "Welches chemische Element hat das Symbol 'Au'?", a: "Gold" }
+          { q: "Welches chemische Element hat das Symbol 'Au'?", a: "Gold" },
+          { q: "Wie heißt die Hauptstadt von Australien?", a: "Canberra" },
+          { q: "Welcher ist der größte Planet unseres Sonnensystems?", a: "Jupiter" },
+          { q: "Welcher ist der größte Ozean der Erde?", a: "Pazifik" },
+          { q: "Wie lautet die chemische Formel von Wasser?", a: "H2O" },
+          { q: "Welches Land hat die größte Fläche?", a: "Russland" },
+          { q: "Wie viele Zähne hat ein Erwachsener mit allen Weisheitszähnen?", a: "32" },
+          { q: "Welches ist das schnellste Landtier?", a: "Gepard" },
+          { q: "Wer malte die Mona Lisa?", a: "Leonardo da Vinci" },
+          { q: "Wie heißt der längste Fluss Europas?", a: "Wolga" },
+          { q: "Für welche Zahl steht das römische C?", a: "100" },
+          { q: "Wie heißt die Hauptstadt von Kanada?", a: "Ottawa" },
+          { q: "In welchem Jahr betrat der erste Mensch den Mond?", a: "1969" },
+          { q: "Wie viele Beine hat eine Spinne?", a: "8" },
+          { q: "Wie heißt das größte Organ des Menschen?", a: "Haut" }
         ]
       },
       {
@@ -502,7 +545,21 @@
           { q: "Wer führte Regie bei 'Titanic' und 'Avatar'?", a: "James Cameron" },
           { q: "Wie heißt der sprechende Schneemann in 'Die Eiskönigin'?", a: "Olaf" },
           { q: "In welcher Stadt spielt 'Ratatouille'?", a: "Paris" },
-          { q: "Welche Farbe hat die Pille, die Neo in 'Matrix' schluckt?", a: "Rot" }
+          { q: "Welche Farbe hat die Pille, die Neo in 'Matrix' schluckt?", a: "Rot" },
+          { q: "Wie heißt der kleine Clownfisch, den sein Vater sucht?", a: "Nemo" },
+          { q: "Wer spielte Jack in 'Titanic'?", a: "Leonardo DiCaprio" },
+          { q: "Wie heißt das Löwenjunge in 'Der König der Löwen'?", a: "Simba" },
+          { q: "Welcher Filmheld ist Archäologe und trägt Hut und Peitsche?", a: "Indiana Jones" },
+          { q: "Wie heißt der Vater von Luke Skywalker?", a: "Darth Vader (Anakin Skywalker)" },
+          { q: "Wer führte Regie bei 'Der weiße Hai'?", a: "Steven Spielberg" },
+          { q: "In welcher Stadt kämpft Batman?", a: "Gotham City" },
+          { q: "Wie heißt der Junge, der in dem Weihnachtsfilm allein zu Haus ist?", a: "Kevin" },
+          { q: "Wie heißt die Zauberschule von Harry Potter?", a: "Hogwarts" },
+          { q: "Wie heißt der Cowboy in 'Toy Story'?", a: "Woody" },
+          { q: "Wer führte Regie bei 'Inception'?", a: "Christopher Nolan" },
+          { q: "Wer spielt Iron Man in den Marvel-Filmen?", a: "Robert Downey Jr." },
+          { q: "Wie heißt der schwarze Drache in 'Drachenzähmen leicht gemacht'?", a: "Ohnezahn" },
+          { q: "Wie heißt der wichtigste Filmpreis aus Hollywood?", a: "Oscar" }
         ]
       },
       {
@@ -513,7 +570,21 @@
           { q: "Wie viele Minuten hat ein voller Tag?", a: "1.440 Minuten" },
           { q: "Welches Tier schläft bis zu 20 Stunden am Tag?", a: "Koala" },
           { q: "Welches Getränk nennt man in Österreich 'Spritzer'?", a: "Weinschorle" },
-          { q: "Welcher Monat hat 28 oder 29 Tage?", a: "Februar" }
+          { q: "Welcher Monat hat 28 oder 29 Tage?", a: "Februar" },
+          { q: "Wie viele Punkte sind insgesamt auf einem Würfel?", a: "21" },
+          { q: "Wie viele Leute spielen beim Skat gegeneinander?", a: "3" },
+          { q: "Was ist die Hauptzutat von Guacamole?", a: "Avocado" },
+          { q: "Welche Farbe entsteht aus Gelb und Blau?", a: "Grün" },
+          { q: "Mit wie vielen Karten startet man bei UNO?", a: "7" },
+          { q: "Wie viele Ringe hat das olympische Symbol?", a: "5" },
+          { q: "Wie viele Spieler hat ein Fußballteam auf dem Feld?", a: "11" },
+          { q: "Welche Punktzahl ist beim Blackjack perfekt?", a: "21" },
+          { q: "Wie viele Punkte bringt das Bullseye in der Mitte der Dartscheibe?", a: "50" },
+          { q: "Welches Tier ist auf dem Wappen von Berlin?", a: "Bär" },
+          { q: "Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", a: "26" },
+          { q: "Aus welchem Land kommt Tequila?", a: "Mexiko" },
+          { q: "Wie heißen Berliner in Österreich?", a: "Krapfen" },
+          { q: "Wie viele Felder hat ein Tic-Tac-Toe-Spiel?", a: "9" }
         ]
       }
     ];
@@ -740,39 +811,39 @@
     const LEVELS = ["Leicht", "Mittel", "Schwer"];
     const BONUS_DATA = {
       whoami: [
-        ["Harry Potter","SpongeBob","Pikachu","Batman","Spider-Man","Shrek","Barbie","Lionel Messi","Cristiano Ronaldo","Der Weihnachtsmann"],
-        ["Albert Einstein","Taylor Swift","Darth Vader","Homer Simpson","James Bond","Jack Sparrow","Helene Fischer","Kleopatra","Sherlock Holmes","Pippi Langstrumpf"],
-        ["Marie Curie","Leonardo da Vinci","Johannes Gutenberg","Frida Kahlo","Galileo Galilei","Ludwig van Beethoven","Marco Polo","Neil Armstrong","Agatha Christie","Julius Cäsar"]
+        ["Harry Potter","SpongeBob","Pikachu","Batman","Spider-Man","Shrek","Barbie","Lionel Messi","Cristiano Ronaldo","Der Weihnachtsmann","Micky Maus","Elsa","Super Mario","Der Osterhase","Biene Maja","Schneewittchen"],
+        ["Albert Einstein","Taylor Swift","Darth Vader","Homer Simpson","James Bond","Jack Sparrow","Helene Fischer","Kleopatra","Sherlock Holmes","Pippi Langstrumpf","Mozart","Michael Jackson","Indiana Jones","Asterix","Robin Hood","Thomas Müller"],
+        ["Marie Curie","Leonardo da Vinci","Johannes Gutenberg","Frida Kahlo","Galileo Galilei","Ludwig van Beethoven","Marco Polo","Neil Armstrong","Agatha Christie","Julius Cäsar","Isaac Newton","Christoph Kolumbus","Vincent van Gogh","Charlie Chaplin","Anne Frank","Johann Wolfgang von Goethe"]
       ],
       tod_truth: [
-        ["Welches Lied hörst du heimlich, obwohl es dir peinlich ist?","Was war das letzte, was du bei Google gesucht hast?","Welches Essen magst du überhaupt nicht?","Wovor hattest du als Kind Angst?","Was ist dein schlechtestes Schulfach gewesen?","Was war dein schönster Moment in diesem Jahr?"],
-        ["Was war dein peinlichstes Erlebnis in der Schule?","Welche Ausrede benutzt du am häufigsten, um abzusagen?","Wann hast du zuletzt gelogen und warum?","Welche Angewohnheit von dir nervt andere am meisten?","Was war das schlechteste Geschenk, das du je bekommen hast?","Welchen Vorsatz hast du dieses Jahr am schnellsten gebrochen?"],
-        ["Was ist dein größtes Geheimnis, das hier niemand kennt?","Wem in dieser Runde würdest du dein Handy am wenigsten geben?","Was hast du getan, wofür du dich nie entschuldigt hast?","Welche Nachricht hättest du lieber nie abgeschickt?","Was denkst du über die Person links von dir wirklich?","Welche Entscheidung bereust du in diesem Jahr am meisten?"]
+        ["Welches Lied hörst du heimlich, obwohl es dir peinlich ist?","Was war das letzte, was du bei Google gesucht hast?","Welches Essen magst du überhaupt nicht?","Wovor hattest du als Kind Angst?","Was ist dein schlechtestes Schulfach gewesen?","Was war dein schönster Moment in diesem Jahr?","Was ist dein liebster Nachtisch?","Welche Serie hast du am schnellsten durchgeschaut?","Welchen Spitznamen hattest du als Kind?","Welche App benutzt du viel zu oft?","Was ist deine komischste Angewohnheit?"],
+        ["Was war dein peinlichstes Erlebnis in der Schule?","Welche Ausrede benutzt du am häufigsten, um abzusagen?","Wann hast du zuletzt gelogen und warum?","Welche Angewohnheit von dir nervt andere am meisten?","Was war das schlechteste Geschenk, das du je bekommen hast?","Welchen Vorsatz hast du dieses Jahr am schnellsten gebrochen?","Welches Geschenk hast du heimlich weiterverschenkt?","Was war dein peinlichster Versprecher?","Worüber hast du zuletzt geweint?","Welche Regel deiner Eltern hast du immer gebrochen?","Bei welchem Film tust du nur so, als hättest du ihn gesehen?"],
+        ["Was ist dein größtes Geheimnis, das hier niemand kennt?","Wem in dieser Runde würdest du dein Handy am wenigsten geben?","Was hast du getan, wofür du dich nie entschuldigt hast?","Welche Nachricht hättest du lieber nie abgeschickt?","Was denkst du über die Person links von dir wirklich?","Welche Entscheidung bereust du in diesem Jahr am meisten?","Auf wen in dieser Runde bist du manchmal neidisch?","Was würdest du an dir sofort ändern?","Welches Versprechen hast du nicht gehalten?","Wovor hast du im neuen Jahr am meisten Angst?","Welche Wahrheit hast du jemandem hier nie gesagt?"]
       ],
       tod_dare: [
-        ["Imitiere ein Tier deiner Wahl für 20 Sekunden.","Tanze 15 Sekunden lang ohne Musik.","Mache jedem in der Runde ein Kompliment.","Sag das Alphabet so schnell auf, wie du kannst.","Zieh 30 Sekunden lang Grimassen.","Stell pantomimisch deinen Lieblingsfilm dar."],
-        ["Sprich die nächsten zwei Runden mit einem erfundenen Akzent.","Mache 10 Kniebeugen, während du ein Kinderlied summst.","Halte eine leidenschaftliche 30-Sekunden-Rede über eine Socke.","Lass die Runde dir eine neue Frisur machen.","Sprich bis zu deinem nächsten Zug nur in Reimen.","Moderiere eine Minute lang die Party wie ein Sportreporter."],
-        ["Lass die Runde ein peinliches Foto von dir machen.","Ruf jemanden an und sing ein Geburtstagslied, obwohl niemand Geburtstag hat.","Lies deine letzte Nachricht laut und dramatisch vor.","Erfinde sofort ein Lied über den Host und sing es vor.","Rede bis zur nächsten Runde kein Wort.","Lass jemanden aus der Runde dein neues Profilbild für heute auswählen."]
+        ["Imitiere ein Tier deiner Wahl für 20 Sekunden.","Tanze 15 Sekunden lang ohne Musik.","Mache jedem in der Runde ein Kompliment.","Sag das Alphabet so schnell auf, wie du kannst.","Zieh 30 Sekunden lang Grimassen.","Stell pantomimisch deinen Lieblingsfilm dar.","Balanciere 20 Sekunden lang auf einem Bein.","Sprich eine Minute lang wie ein Roboter.","Klatsche einen Rhythmus, den alle nachmachen.","Lache 15 Sekunden lang ohne Grund.","Zeichne mit geschlossenen Augen eine Katze."],
+        ["Sprich die nächsten zwei Runden mit einem erfundenen Akzent.","Mache 10 Kniebeugen, während du ein Kinderlied summst.","Halte eine leidenschaftliche 30-Sekunden-Rede über eine Socke.","Lass die Runde dir eine neue Frisur machen.","Sprich bis zu deinem nächsten Zug nur in Reimen.","Moderiere eine Minute lang die Party wie ein Sportreporter.","Rede eine Minute lang, ohne das Wort 'und' zu benutzen.","Verkaufe der Runde einen Löffel wie in einer Werbesendung.","Laufe wie ein Model einmal durch den Raum.","Imitiere jemanden aus der Runde, bis er erraten wird.","Erzähle einen Witz mit ganz ernstem Gesicht."],
+        ["Lass die Runde ein peinliches Foto von dir machen.","Ruf jemanden an und sing ein Geburtstagslied, obwohl niemand Geburtstag hat.","Lies deine letzte Nachricht laut und dramatisch vor.","Erfinde sofort ein Lied über den Host und sing es vor.","Rede bis zur nächsten Runde kein Wort.","Lass jemanden aus der Runde dein neues Profilbild für heute auswählen.","Halte eine Neujahrsansprache wie ein Staatsoberhaupt.","Lass die Runde deinen Status für eine Stunde bestimmen.","Tanze eine Minute lang zu einem Lied, das die Runde aussucht.","Mach jedem in der Runde ein Kompliment, das sich reimt.","Gib dein Handy bis zur nächsten Runde ab."]
       ],
       would: [
-        ["Wer würde am ehesten sein Handy im Kühlschrank vergessen?","Wer würde am ehesten zu spät zur eigenen Party kommen?","Wer würde am ehesten vor Mitternacht einschlafen?","Wer würde am ehesten das ganze Buffet leer essen?","Wer würde am ehesten bei einem Trickfilm weinen?","Wer würde am ehesten auf der Tanzfläche anfangen?"],
-        ["Wer würde am ehesten versehentlich berühmt werden?","Wer würde bei einer Zombie-Apokalypse am längsten überleben?","Wer würde am ehesten im Lotto gewinnen und es in einem Monat ausgeben?","Wer würde am ehesten ein Geheimnis nach 5 Minuten ausplaudern?","Wer würde am ehesten spontan auswandern?","Wer würde am ehesten im falschen Zug einschlafen?"],
-        ["Wer würde am ehesten eine Freundschaft wegen eines Spiels riskieren?","Wer würde am ehesten heimlich die Nachrichten anderer lesen?","Wer würde am ehesten für eine Million ein Jahr allein leben?","Wer würde am ehesten eine Notlüge jahrelang durchziehen?","Wer würde am ehesten den eigenen Fehler jemand anderem anhängen?","Wer würde am ehesten seine Vorsätze schon morgen brechen?"]
+        ["Wer würde am ehesten sein Handy im Kühlschrank vergessen?","Wer würde am ehesten zu spät zur eigenen Party kommen?","Wer würde am ehesten vor Mitternacht einschlafen?","Wer würde am ehesten das ganze Buffet leer essen?","Wer würde am ehesten bei einem Trickfilm weinen?","Wer würde am ehesten auf der Tanzfläche anfangen?","Wer würde am ehesten den Schlüssel verlieren?","Wer würde am ehesten mit Haustieren reden?","Wer würde am ehesten beim Kochen etwas anbrennen lassen?","Wer würde am ehesten den ganzen Tag im Schlafanzug bleiben?","Wer würde am ehesten über den eigenen Witz lachen?"],
+        ["Wer würde am ehesten versehentlich berühmt werden?","Wer würde bei einer Zombie-Apokalypse am längsten überleben?","Wer würde am ehesten im Lotto gewinnen und es in einem Monat ausgeben?","Wer würde am ehesten ein Geheimnis nach 5 Minuten ausplaudern?","Wer würde am ehesten spontan auswandern?","Wer würde am ehesten im falschen Zug einschlafen?","Wer würde am ehesten bei einer Quizshow gewinnen?","Wer würde am ehesten einen Marathon laufen?","Wer würde am ehesten ein eigenes Restaurant eröffnen?","Wer würde am ehesten auf eine Betrugsmasche hereinfallen?","Wer würde am ehesten im Urlaub den Pass verlieren?"],
+        ["Wer würde am ehesten eine Freundschaft wegen eines Spiels riskieren?","Wer würde am ehesten heimlich die Nachrichten anderer lesen?","Wer würde am ehesten für eine Million ein Jahr allein leben?","Wer würde am ehesten eine Notlüge jahrelang durchziehen?","Wer würde am ehesten den eigenen Fehler jemand anderem anhängen?","Wer würde am ehesten seine Vorsätze schon morgen brechen?","Wer würde am ehesten Bundeskanzler werden?","Wer würde am ehesten alles kündigen und neu anfangen?","Wer würde am ehesten in einem Escape Room die Nerven verlieren?","Wer würde am ehesten beim Spielen schummeln?","Wer würde am ehesten eine Reise zum Mars antreten?"]
       ],
       taboo: [
-        [{"word":"Pizza","forbidden":["Italien","Käse","Tomate","Teig","Ofen"]},{"word":"Kino","forbidden":["Film","Popcorn","Leinwand","Sessel","Ticket"]},{"word":"Kühlschrank","forbidden":["kalt","Essen","Küche","Gefrierfach","Strom"]},{"word":"Sonnenbrand","forbidden":["Sonne","rot","Haut","Creme","Sommer"]},{"word":"Schneemann","forbidden":["Winter","Karotte","weiß","kalt","bauen"]},{"word":"Fußball","forbidden":["Tor","Ball","Spieler","Stadion","Mannschaft"]},{"word":"Geburtstag","forbidden":["Kuchen","Kerzen","Geschenk","Party","alt"]}],
-        [{"word":"Flughafen","forbidden":["Flugzeug","Reise","Koffer","Pilot","Ticket"]},{"word":"Zahnarzt","forbidden":["Zahn","Bohrer","Arzt","Schmerz","Mund"]},{"word":"Karaoke","forbidden":["singen","Mikrofon","Text","Musik","Bühne"]},{"word":"Feuerwerk","forbidden":["Rakete","Silvester","bunt","Himmel","knallen"]},{"word":"Führerschein","forbidden":["Auto","fahren","Prüfung","Schule","Polizei"]},{"word":"Wecker","forbidden":["Morgen","klingeln","aufstehen","Uhr","schlafen"]},{"word":"Achterbahn","forbidden":["Looping","schnell","Freizeitpark","Schienen","schreien"]}],
-        [{"word":"Vorsatz","forbidden":["Neujahr","Ziel","aufhören","vornehmen","Januar"]},{"word":"Gewissen","forbidden":["gut","schlecht","Schuld","Moral","Gefühl"]},{"word":"Inflation","forbidden":["Geld","Preise","teuer","Wirtschaft","steigen"]},{"word":"Schwerkraft","forbidden":["Erde","fallen","Newton","Anziehung","Gewicht"]},{"word":"Déjà-vu","forbidden":["schon","gesehen","erleben","Gefühl","Erinnerung"]},{"word":"Ironie","forbidden":["Gegenteil","Witz","meinen","Sarkasmus","ernst"]},{"word":"Algorithmus","forbidden":["Computer","Mathe","Programm","Schritte","Daten"]}]
+        [{"word":"Pizza","forbidden":["Italien","Käse","Tomate","Teig","Ofen"]},{"word":"Kino","forbidden":["Film","Popcorn","Leinwand","Sessel","Ticket"]},{"word":"Kühlschrank","forbidden":["kalt","Essen","Küche","Gefrierfach","Strom"]},{"word":"Sonnenbrand","forbidden":["Sonne","rot","Haut","Creme","Sommer"]},{"word":"Schneemann","forbidden":["Winter","Karotte","weiß","kalt","bauen"]},{"word":"Fußball","forbidden":["Tor","Ball","Spieler","Stadion","Mannschaft"]},{"word":"Geburtstag","forbidden":["Kuchen","Kerzen","Geschenk","Party","alt"]},{"word":"Hund","forbidden":["Tier","bellen","Leine","Haustier","Katze"]},{"word":"Eis","forbidden":["kalt","Sommer","Kugel","Waffel","Sorte"]},{"word":"Regenbogen","forbidden":["Farben","Regen","Sonne","Himmel","bunt"]},{"word":"Fahrrad","forbidden":["Räder","Pedale","fahren","Lenker","Helm"]},{"word":"Bett","forbidden":["schlafen","Kissen","Decke","müde","Nacht"]}],
+        [{"word":"Flughafen","forbidden":["Flugzeug","Reise","Koffer","Pilot","Ticket"]},{"word":"Zahnarzt","forbidden":["Zahn","Bohrer","Arzt","Schmerz","Mund"]},{"word":"Karaoke","forbidden":["singen","Mikrofon","Text","Musik","Bühne"]},{"word":"Feuerwerk","forbidden":["Rakete","Silvester","bunt","Himmel","knallen"]},{"word":"Führerschein","forbidden":["Auto","fahren","Prüfung","Schule","Polizei"]},{"word":"Wecker","forbidden":["Morgen","klingeln","aufstehen","Uhr","schlafen"]},{"word":"Achterbahn","forbidden":["Looping","schnell","Freizeitpark","Schienen","schreien"]},{"word":"Hochzeit","forbidden":["Braut","Ring","Kirche","heiraten","Kleid"]},{"word":"Countdown","forbidden":["zählen","zehn","Silvester","Rakete","rückwärts"]},{"word":"Selfie","forbidden":["Foto","Handy","Kamera","selbst","Bild"]},{"word":"Sauna","forbidden":["heiß","schwitzen","Handtuch","Aufguss","Holz"]},{"word":"Luftballon","forbidden":["aufblasen","Party","platzen","Helium","rund"]}],
+        [{"word":"Vorsatz","forbidden":["Neujahr","Ziel","aufhören","vornehmen","Januar"]},{"word":"Gewissen","forbidden":["gut","schlecht","Schuld","Moral","Gefühl"]},{"word":"Inflation","forbidden":["Geld","Preise","teuer","Wirtschaft","steigen"]},{"word":"Schwerkraft","forbidden":["Erde","fallen","Newton","Anziehung","Gewicht"]},{"word":"Déjà-vu","forbidden":["schon","gesehen","erleben","Gefühl","Erinnerung"]},{"word":"Ironie","forbidden":["Gegenteil","Witz","meinen","Sarkasmus","ernst"]},{"word":"Algorithmus","forbidden":["Computer","Mathe","Programm","Schritte","Daten"]},{"word":"Eifersucht","forbidden":["Beziehung","Liebe","neidisch","Partner","Gefühl"]},{"word":"Demokratie","forbidden":["Wahl","Politik","Volk","Staat","Stimme"]},{"word":"Kompromiss","forbidden":["Einigung","Streit","Mitte","Lösung","beide"]},{"word":"Evolution","forbidden":["Darwin","Affe","Entwicklung","Tiere","Mensch"]},{"word":"Placebo","forbidden":["Medikament","Wirkung","Pille","Arzt","glauben"]}]
       ],
       estimate: [
-        [{"q":"Wie viele Felder hat ein Schachbrett?","a":"64 Felder"},{"q":"Wie viele Tasten hat ein klassisches Klavier?","a":"88 Tasten"},{"q":"Wie viele Länder hat die Europäische Union (EU)?","a":"27 Länder"},{"q":"Wie viele Herzen hat ein Tintenfisch?","a":"3 Herzen"},{"q":"Wie viele Stunden hat eine Woche?","a":"168 Stunden"},{"q":"Wie viele Karten hat ein Skatblatt?","a":"32 Karten"}],
-        [{"q":"Wie viele Meter ist der Eiffelturm (inkl. Antenne) hoch?","a":"330 m"},{"q":"Wie viele Knochen hat ein erwachsener Mensch?","a":"206 Knochen"},{"q":"In welchem Jahr wurde das erste iPhone vorgestellt?","a":"2007"},{"q":"Wie viele Meter hoch ist der Kölner Dom?","a":"Rund 157 m"},{"q":"Wie viele Kilometer lang ist ein Marathon?","a":"42,195 km"},{"q":"In welchem Jahr sank die Titanic?","a":"1912"}],
-        [{"q":"Wie viele Minuten hat ein Jahr mit 365 Tagen?","a":"525.600 Minuten"},{"q":"Wie viele Kilometer ist der Mond im Schnitt von der Erde entfernt?","a":"Rund 384.400 km"},{"q":"Wie viele Meter hoch ist der Mount Everest?","a":"Rund 8.849 m"},{"q":"Wie viele Meter hoch ist der Burj Khalifa?","a":"828 m"},{"q":"Wie viele Kilometer pro Sekunde legt das Licht ungefähr zurück?","a":"Rund 300.000 km/s"},{"q":"In welchem Jahr wurde die Universität Heidelberg gegründet?","a":"1386"}]
+        [{"q":"Wie viele Felder hat ein Schachbrett?","a":"64 Felder"},{"q":"Wie viele Tasten hat ein klassisches Klavier?","a":"88 Tasten"},{"q":"Wie viele Länder hat die Europäische Union (EU)?","a":"27 Länder"},{"q":"Wie viele Herzen hat ein Tintenfisch?","a":"3 Herzen"},{"q":"Wie viele Stunden hat eine Woche?","a":"168 Stunden"},{"q":"Wie viele Karten hat ein Skatblatt?","a":"32 Karten"},{"q":"Wie viele Minuten dauert ein Fußballspiel ohne Nachspielzeit?","a":"90 Minuten"},{"q":"Wie viele Tage hat ein Schaltjahr?","a":"366 Tage"},{"q":"Wie viele Sekunden hat eine Stunde?","a":"3.600 Sekunden"},{"q":"Wie viele Augen hat ein Würfel insgesamt?","a":"21 Augen"},{"q":"Wie viele Bundesländer hat Österreich?","a":"9 Bundesländer"}],
+        [{"q":"Wie viele Meter ist der Eiffelturm (inkl. Antenne) hoch?","a":"330 m"},{"q":"Wie viele Knochen hat ein erwachsener Mensch?","a":"206 Knochen"},{"q":"In welchem Jahr wurde das erste iPhone vorgestellt?","a":"2007"},{"q":"Wie viele Meter hoch ist der Kölner Dom?","a":"Rund 157 m"},{"q":"Wie viele Kilometer lang ist ein Marathon?","a":"42,195 km"},{"q":"In welchem Jahr sank die Titanic?","a":"1912"},{"q":"In welchem Jahr begann der Erste Weltkrieg?","a":"1914"},{"q":"Wie viele Meter hoch ist die Zugspitze?","a":"2.962 m"},{"q":"Wie viele Bundesstaaten haben die USA?","a":"50"},{"q":"In welchem Jahr wurde der Euro als Bargeld eingeführt?","a":"2002"},{"q":"Wie viele Kantone hat die Schweiz?","a":"26 Kantone"}],
+        [{"q":"Wie viele Minuten hat ein Jahr mit 365 Tagen?","a":"525.600 Minuten"},{"q":"Wie viele Kilometer ist der Mond im Schnitt von der Erde entfernt?","a":"Rund 384.400 km"},{"q":"Wie viele Meter hoch ist der Mount Everest?","a":"Rund 8.849 m"},{"q":"Wie viele Meter hoch ist der Burj Khalifa?","a":"828 m"},{"q":"Wie viele Kilometer pro Sekunde legt das Licht ungefähr zurück?","a":"Rund 300.000 km/s"},{"q":"In welchem Jahr wurde die Universität Heidelberg gegründet?","a":"1386"},{"q":"Wie viele Kilometer lang ist der Äquator?","a":"Rund 40.075 km"},{"q":"Wie viele Sekunden hat ein Tag?","a":"86.400 Sekunden"},{"q":"Wie viele Kilometer lang war die Berliner Mauer rund um West-Berlin?","a":"Rund 155 km"},{"q":"In welchem Jahr fiel Konstantinopel?","a":"1453"},{"q":"Wie viele Meter tief ist der tiefste Punkt im Marianengraben?","a":"Rund 11.000 m"}]
       ],
       impostor: [
-        ["Sushi","Döner","Kino","Pinguin","Giraffe","Zahnbürste","Strand","Pizza","Schule","Weihnachtsbaum"],
-        ["Flughafen","Regenschirm","Pilot","Feuerwehrmann","Freizeitpark","Bibliothek","Camping","Hochzeit","Museum","Aufzug"],
-        ["Nostalgie","Lampenfieber","Schatten","Echo","Gerücht","Horizont","Heimweh","Zufall","Stille","Kompromiss"]
+        ["Sushi","Döner","Kino","Pinguin","Giraffe","Zahnbürste","Strand","Pizza","Schule","Weihnachtsbaum","Hund","Eis","Fußball","Schwimmbad","Bauernhof","Auto"],
+        ["Flughafen","Regenschirm","Pilot","Feuerwehrmann","Freizeitpark","Bibliothek","Camping","Hochzeit","Museum","Aufzug","Krankenhaus","Zirkus","Supermarkt","Sauna","Kreuzfahrt","Skiurlaub"],
+        ["Nostalgie","Lampenfieber","Schatten","Echo","Gerücht","Horizont","Heimweh","Zufall","Stille","Kompromiss","Vertrauen","Mitternacht","Tradition","Ehrgeiz","Traum","Geduld"]
       ]
     };
 
@@ -794,12 +865,14 @@
       commit();
     }
 
-    function bonusCorrect() {
+    // Right gives the points of the level, wrong takes them. Both free the buzzer.
+    function judgeBonus(right) {
       const p = state.players.find(x => x.name === state.buzzerWinner);
       if (!p) return;
+      const pts = bonusValue();
       state.buzzerWinner = null;
-      changeBonus(p.id, bonusValue());
-      showToast(`${p.name} bekommt ${bonusValue()} Punkte! 🎉`);
+      changeBonus(p.id, right ? pts : -pts);
+      showToast(right ? `${p.name} bekommt ${pts} Punkte! 🎉` : `${p.name} verliert ${pts} Punkte`);
     }
 
     function winnerHtml() {
@@ -1004,6 +1077,16 @@
       showToast(`${p.name} bekommt ${pts} Punkte! 🎉`);
     }
 
+    // Takes the points from whoever buzzed and frees the buzzer for the others.
+    function answerWrong() {
+      const p = state.players.find(x => x.name === state.buzzerWinner);
+      if (!p || !state.question) return;
+      const { pts } = state.board[state.question.cIdx].cells[state.question.rIdx];
+      state.buzzerWinner = null;
+      changeScore(p.id, -pts);
+      showToast(`${p.name} verliert ${pts} Punkte`);
+    }
+
     function renderQuestion() {
       const open = state.isHost && state.question;
       document.getElementById("modal-question").classList.toggle("hidden", !open);
@@ -1017,7 +1100,9 @@
       ans.textContent = "Antwort: " + cell.a;
       ans.classList.toggle("hidden", !state.question.revealed);
       const correct = document.getElementById("q-correct");
-      correct.disabled = !state.buzzerWinner;
+      const wrong = document.getElementById("q-wrong");
+      correct.disabled = wrong.disabled = !state.buzzerWinner;
+      wrong.textContent = `❌ Antwort falsch (-${cell.pts})`;
       correct.textContent = `✅ Antwort richtig (+${cell.pts})`;
       document.getElementById("q-buzzer").textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat gebuzzert!` : "";
     }
@@ -1083,7 +1168,8 @@
         `<button onclick="setLevel(${i})" aria-pressed="${i === state.bonusLevel}" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 text-xs font-bold ${i === state.bonusLevel ? "bg-stone-900 text-stone-50" : "bg-white text-stone-900"}">${name}</button>`).join("");
       document.getElementById("bonus-stage").innerHTML = state.bonus ? bonusHtml(state.bonus, true) + (state.buzzerWinner ? `
         <p class="text-base font-black text-rose-600">🔔 ${esc(state.buzzerWinner)} hat gebuzzert!</p>
-        <div class="flex flex-wrap justify-center gap-2.5"><button onclick="bonusCorrect()" class="btn-spring px-5 py-2.5 rounded-full bg-emerald-700 text-white text-sm font-bold">✅ Antwort richtig (+${bonusValue()})</button>
+        <div class="flex flex-wrap justify-center gap-2.5"><button onclick="judgeBonus(true)" class="btn-spring px-5 py-2.5 rounded-full bg-emerald-700 text-white text-sm font-bold">✅ Antwort richtig (+${bonusValue()})</button>
+          <button onclick="judgeBonus(false)" class="btn-spring px-5 py-2.5 rounded-full bg-rose-700 text-white text-sm font-bold">❌ Antwort falsch (-${bonusValue()})</button>
           <button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button></div>` : "") : "";
 
       document.getElementById("winner-stage").innerHTML = winnerHtml();
