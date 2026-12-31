@@ -813,7 +813,7 @@
       whoami: [
         ["Harry Potter","SpongeBob","Pikachu","Batman","Spider-Man","Shrek","Barbie","Lionel Messi","Cristiano Ronaldo","Der Weihnachtsmann","Micky Maus","Elsa","Super Mario","Der Osterhase","Biene Maja","Schneewittchen"],
         ["Albert Einstein","Taylor Swift","Darth Vader","Homer Simpson","James Bond","Jack Sparrow","Helene Fischer","Kleopatra","Sherlock Holmes","Pippi Langstrumpf","Mozart","Michael Jackson","Indiana Jones","Asterix","Robin Hood","Thomas Müller"],
-        ["Marie Curie","Leonardo da Vinci","Johannes Gutenberg","Frida Kahlo","Galileo Galilei","Ludwig van Beethoven","Marco Polo","Neil Armstrong","Agatha Christie","Julius Cäsar","Isaac Newton","Christoph Kolumbus","Vincent van Gogh","Charlie Chaplin","Anne Frank","Johann Wolfgang von Goethe"]
+        ["Marie Curie","Leonardo da Vinci","Johannes Gutenberg","Frida Kahlo","Galileo Galilei","Ludwig van Beethoven","Marco Polo","Neil Armstrong","Agatha Christie","Julius Cäsar","Isaac Newton","Christoph Kolumbus","Vincent van Gogh","Charlie Chaplin","Nikola Tesla","Johann Wolfgang von Goethe"]
       ],
       tod_truth: [
         ["Welches Lied hörst du heimlich, obwohl es dir peinlich ist?","Was war das letzte, was du bei Google gesucht hast?","Welches Essen magst du überhaupt nicht?","Wovor hattest du als Kind Angst?","Was ist dein schlechtestes Schulfach gewesen?","Was war dein schönster Moment in diesem Jahr?","Was ist dein liebster Nachtisch?","Welche Serie hast du am schnellsten durchgeschaut?","Welchen Spitznamen hattest du als Kind?","Welche App benutzt du viel zu oft?","Was ist deine komischste Angewohnheit?"],
@@ -1088,7 +1088,7 @@
     }
 
     function renderQuestion() {
-      const open = state.isHost && state.question;
+      const open = state.isHost && state.live === "board" && state.question;
       document.getElementById("modal-question").classList.toggle("hidden", !open);
       if (!open) return;
       const col = state.board[state.question.cIdx];
