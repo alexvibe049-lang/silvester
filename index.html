@@ -615,15 +615,24 @@
     function startHostSync() {
       updateSyncBadge(`🟡 Code: ${state.roomCode}`, false);
       const m = document.getElementById("mod-room-info");
-      if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (startet…)`;
+      if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (verbinde…)`;
       if (typeof Peer === "undefined") {
         if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (Offline-Modus)`;
         return;
       }
       if (peer) peer.destroy();
-      peer = new Peer(PEER_PREFIX + state.roomCode);
+      peer = new Peer(PEER_PREFIX + state.roomCode, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      });
       peer.on("open", () => {
         updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
+        if (m) m.textContent = `📡 Raum-Code: ${state.roomCode} (0 verbunden)`;
       });
       peer.on("connection", conn => {
         clientConns.push(conn);
@@ -645,8 +654,61 @@
           updateSyncBadge(`🟢 Host #${state.roomCode}`, true);
         });
       });
+      peer.on("error", err => {
+        if (err && err.type === "unavailable-id") {
+          state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+          setTimeout(startHostSync, 300);
+          return;
+        }
+        updateSyncBadge("🟡 Neu verbinden…", false);
+        setTimeout(startHostSync, 2500);
+      });
+      peer.on("disconnected", () => {
+        updateSyncBadge("🟡 Reconnect…", false);
+        if (peer && !peer.destroyed) peer.reconnect();
+      });
+    }
+
+    function joinRoom(e) {
+      e.preventDefault();
+      const inp = document.getElementById("room-code-input");
+      const code = (inp.value || "").trim().toUpperCase();
+      if (!code) return showToast("Bitte Raum-Code eingeben");
+      if (typeof Peer === "undefined") return showToast("Sync-Bibliothek fehlt");
+      updateSyncBadge(`🟡 Suche #${code}…`, false);
+      if (peer) peer.destroy();
+      peer = new Peer({
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      });
+      peer.on("open", () => {
+        hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        hostConn.on("open", () => {
+          SFX.reveal();
+          updateSyncBadge(`🟢 Live #${code}`, true);
+          showToast(`Mit Raum ${code} verbunden! 🎉`);
+        });
+        hostConn.on("data", msg => {
+          if (msg && msg.type === "SYNC_STATE") {
+            const prevWinner = state.buzzerWinner;
+            applySyncSnapshot(msg.payload);
+            if (!prevWinner && state.buzzerWinner) SFX.buzzer();
+          }
+        });
+        hostConn.on("close", () => {
+          updateSyncBadge("⚪ Getrennt", false);
+          showToast("Verbindung zum Host getrennt");
+        });
+      });
       peer.on("error", () => {
-        updateSyncBadge("🟡 Sync neu verbinden…", false);
+        SFX.error();
+        updateSyncBadge("🔴 Code nicht gefunden", false);
+        showToast("Raum-Code nicht gefunden – Host muss online sein!");
       });
     }
 
