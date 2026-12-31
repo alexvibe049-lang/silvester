@@ -173,6 +173,7 @@
             <div class="pt-2 flex flex-wrap gap-3">
               <button onclick="setView('player')" class="btn-spring btn-festive px-6 py-3 rounded-full font-bold text-sm">Als Spieler öffnen</button>
               <button onclick="setView('tv')" class="btn-spring btn-gold px-6 py-3 rounded-full font-bold text-sm">TV-Modus starten</button>
+              <button onclick="setView('winner')" class="btn-spring px-6 py-3 rounded-full border border-amber-500/40 bg-white text-amber-950 font-bold text-sm">🏆 Gewinner des Tages</button>
             </div>
           </div>
         </div>
@@ -244,7 +245,10 @@
           <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-indigo-950">Bonus-Spiele</h2>
           <p class="text-xs sm:text-sm text-stone-600">Zufällige Fragen, Begriffe &amp; Aufgaben ohne Wiederholung</p>
         </div>
-        <button onclick="setView('home')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">← Zurück zum Start</button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setView('winner')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">🏆 Gewinner des Tages</button>
+          <button onclick="setView('home')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">← Zurück zum Start</button>
+        </div>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -256,7 +260,23 @@
         <button onclick="openBonusGame('impostor')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-purple-800 text-white">🕵️ Impostor</button>
       </div>
 
+      <div id="bonus-levels" role="group" aria-label="Schwierigkeit" class="flex flex-wrap items-center gap-2"></div>
+
       <div id="bonus-stage" class="panel rounded-[2rem] p-6 sm:p-8 text-center space-y-5 min-h-[260px] flex flex-col justify-center"></div>
+
+      <div class="panel rounded-3xl p-5 space-y-3">
+        <div id="bonus-points-title" class="text-sm font-bold text-stone-600"></div>
+        <div id="bonus-points" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- WINNER VIEW -->
+    <section id="view-winner" class="hidden max-w-2xl mx-auto space-y-5">
+      <div id="winner-stage" class="panel rounded-[2rem] p-6 sm:p-8 text-center space-y-5"></div>
+      <div class="flex flex-wrap justify-center gap-2">
+        <button onclick="setView('tv')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Zum Jeopardy-Board</button>
+        <button onclick="setView('bonus')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Zu den Bonus-Spielen</button>
+      </div>
     </section>
 
     <!-- TV VIEW -->
@@ -266,7 +286,8 @@
           <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Jeopardy Board</h2>
           <p class="text-xs sm:text-sm text-stone-500" id="tv-status">Wähle eine Frage auf dem Board</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setView('winner')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">🏆 Gewinner des Tages</button>
           <button onclick="shuffleBoard()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">🎲 Fragen mischen</button>
         </div>
       </div>
@@ -336,6 +357,7 @@
       <div class="flex flex-wrap justify-center gap-2.5 pt-2">
         <button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button>
         <button onclick="revealAnswer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Antwort zeigen</button>
+        <button id="q-correct" onclick="answerCorrect()" class="btn-spring px-5 py-2.5 rounded-full bg-emerald-700 text-white text-sm font-bold disabled:opacity-40"></button>
         <button onclick="closeQuestion(true)" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-bold">Als erledigt schließen</button>
         <button onclick="closeQuestion(false)" class="btn-spring px-4 py-2.5 rounded-full text-sm font-semibold text-stone-600">Schließen</button>
       </div>
@@ -511,6 +533,7 @@
       board: [],
       question: null,
       bonus: null,
+      bonusLevel: 0,
       live: null,
       rev: 0
     };
@@ -545,11 +568,13 @@
     function unpackState(text) {
       let d;
       try { d = JSON.parse(text); } catch { return null; }
+      // Rounds saved before levels existed: drop the round, keep players and points.
+      if (d?.bonus && !isIndex(d.bonus.level, LEVELS.length)) d.bonus = null;
       const ok = d && Number.isSafeInteger(d.rev) && d.rev < Date.now() + 864e5
         && Array.isArray(d.players) && d.players.length <= 100
         && d.players.every(p => p && /^\w{1,30}$/.test(p.id) && typeof p.name === "string" && p.name.length <= 20 && Number.isSafeInteger(p.score))
         && (d.buzzerWinner === null || typeof d.buzzerWinner === "string")
-        && [null, "board", "bonus"].includes(d.live)
+        && [null, "board", "bonus", "winner"].includes(d.live)
         && Array.isArray(d.board) && d.board.length === QUESTION_POOL.length
         && d.board.every((col, c) => Array.isArray(col) && col.length === 5
           && col.every(x => Array.isArray(x) && isIndex(x[0], QUESTION_POOL[c].items.length) && typeof x[1] === "boolean"))
@@ -557,6 +582,10 @@
         && (d.bonus === null || (Object.hasOwn(BONUS_LISTS, d.bonus?.type)
           && (d.bonus.i === null ? d.bonus.type === "tod" : isIndex(d.bonus.i, bonusList(d.bonus).length))));
       if (!ok) return null;
+      if (d.bonus) state.bonusLevel = d.bonus.level;
+      d.players.forEach(p => {
+        p.extra = Object.fromEntries(Object.keys(BONUS_LISTS).map(t => [t, p.extra?.[t]]).filter(([, n]) => Number.isSafeInteger(n)));
+      });
       d.board = d.board.map((picks, c) => makeColumn(c, picks));
       return d;
     }
@@ -592,7 +621,8 @@
       settle();
       if (started && !state.isHost) {
         setView("player");
-        showToast("Der Host hat gestartet! 🎉");
+        if (live === "winner") celebrate();
+        showToast(live === "winner" ? "Gewinner des Tages! 🏆" : "Der Host hat gestartet! 🎉");
       } else {
         renderAll();
       }
@@ -669,67 +699,130 @@
     }
 
     function newGame() {
-      if (!confirm("Neues Spiel? Alle Punkte werden auf 0 gesetzt.")) return;
-      state.players.forEach(p => { p.score = 0; });
+      if (!confirm("Neues Spiel? Die Punkte aller Spiele werden auf 0 gesetzt.")) return;
+      state.players.forEach(p => { p.score = 0; p.extra = {}; });
       state.buzzerWinner = null;
       state.bonus = null;
       state.live = "board";
       shuffleBoard();
     }
 
+    function celebrate() {
+      if (!state.players.some(p => total(p) !== 0)) return;
+      burstConfetti(36);
+      SFX.confetti();
+    }
+
     function setView(view) {
       SFX.click();
-      if ((view === "tv" || view === "bonus" || view === "mod") && !state.isHost) {
+      if (["tv", "bonus", "mod", "winner"].includes(view) && !state.isHost) {
         openPinModal(() => setView(view));
         showToast("Nur der Host kann Spiele starten 🔒");
         return;
       }
       if (document.getElementById("view-" + view).classList.contains("hidden")) window.scrollTo(0, 0);
-      ["home", "bonus", "tv", "player", "mod"].forEach(v => {
+      ["home", "bonus", "tv", "player", "mod", "winner"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
       });
-      const labels = { home: "Lobby", bonus: "Bonus-Spiele", tv: "TV-Modus", player: "Spieler", mod: "Moderator" };
+      const labels = { home: "Lobby", bonus: "Bonus-Spiele", tv: "TV-Modus", player: "Spieler", mod: "Moderator", winner: "Gewinner des Tages" };
       document.getElementById("role-badge").textContent = state.isHost ? `👑 Host · ${labels[view] || "Lobby"}` : (labels[view] || "Lobby");
+      if (view === "winner") celebrate();
       if (view === "bonus" && !state.bonus) return openBonusGame("whoami");
       if (state.isHost && view !== "player") {
-        state.live = { home: null, tv: "board", bonus: "bonus", mod: state.live || "board" }[view];
+        state.live = { home: null, tv: "board", bonus: "bonus", winner: "winner", mod: state.live || "board" }[view];
         commit();
       } else {
         renderAll();
       }
     }
 
+    // Each list holds three levels: Leicht, Mittel, Schwer
+    const LEVELS = ["Leicht", "Mittel", "Schwer"];
     const BONUS_DATA = {
-      whoami: ["Albert Einstein", "Taylor Swift", "Cristiano Ronaldo", "Harry Potter", "Darth Vader", "Shrek", "Batman", "Spider-Man", "SpongeBob", "Homer Simpson", "Pikachu", "James Bond", "Jack Sparrow", "Helene Fischer", "Lionel Messi", "Barbie"],
-      tod_truth: ["Was war dein peinlichstes Erlebnis in der Schule?", "Welches Lied hörst du heimlich, obwohl es dir peinlich ist?", "Was war das letzte, was du bei Google gesucht hast?", "Welche Ausrede benutzt du am häufigsten, um abzusagen?", "Was ist dein größtes Geheimnis, das hier niemand kennt?"],
-      tod_dare: ["Imitiere ein Tier deiner Wahl für 20 Sekunden.", "Sprich die nächsten zwei Runden mit einem erfundenen Akzent.", "Mache 10 Kniebeugen, während du ein Kinderlied summst.", "Halte eine leidenschaftliche 30-Sekunden-Rede über eine Socke.", "Tanze 15 Sekunden lang ohne Musik."],
-      would: ["Wer würde am ehesten versehentlich berühmt werden?", "Wer würde bei einer Zombie-Apokalypse am längsten überleben?", "Wer würde am ehesten sein Handy im Kühlschrank vergessen?", "Wer würde am ehesten im Lotto gewinnen und es in einem Monat ausgeben?", "Wer würde am ehesten ein Geheimnis nach 5 Minuten ausplaudern?", "Wer würde am ehesten im Urlaub den Reisepass verlieren?", "Wer würde am ehesten nachts um 3 Uhr noch eine Pizza bestellen?", "Wer würde am ehesten beim Kochen die Küche unter Wasser setzen?"],
+      whoami: [
+        ["Harry Potter","SpongeBob","Pikachu","Batman","Spider-Man","Shrek","Barbie","Lionel Messi","Cristiano Ronaldo","Der Weihnachtsmann"],
+        ["Albert Einstein","Taylor Swift","Darth Vader","Homer Simpson","James Bond","Jack Sparrow","Helene Fischer","Kleopatra","Sherlock Holmes","Pippi Langstrumpf"],
+        ["Marie Curie","Leonardo da Vinci","Johannes Gutenberg","Frida Kahlo","Galileo Galilei","Ludwig van Beethoven","Marco Polo","Neil Armstrong","Agatha Christie","Julius Cäsar"]
+      ],
+      tod_truth: [
+        ["Welches Lied hörst du heimlich, obwohl es dir peinlich ist?","Was war das letzte, was du bei Google gesucht hast?","Welches Essen magst du überhaupt nicht?","Wovor hattest du als Kind Angst?","Was ist dein schlechtestes Schulfach gewesen?","Was war dein schönster Moment in diesem Jahr?"],
+        ["Was war dein peinlichstes Erlebnis in der Schule?","Welche Ausrede benutzt du am häufigsten, um abzusagen?","Wann hast du zuletzt gelogen und warum?","Welche Angewohnheit von dir nervt andere am meisten?","Was war das schlechteste Geschenk, das du je bekommen hast?","Welchen Vorsatz hast du dieses Jahr am schnellsten gebrochen?"],
+        ["Was ist dein größtes Geheimnis, das hier niemand kennt?","Wem in dieser Runde würdest du dein Handy am wenigsten geben?","Was hast du getan, wofür du dich nie entschuldigt hast?","Welche Nachricht hättest du lieber nie abgeschickt?","Was denkst du über die Person links von dir wirklich?","Welche Entscheidung bereust du in diesem Jahr am meisten?"]
+      ],
+      tod_dare: [
+        ["Imitiere ein Tier deiner Wahl für 20 Sekunden.","Tanze 15 Sekunden lang ohne Musik.","Mache jedem in der Runde ein Kompliment.","Sag das Alphabet so schnell auf, wie du kannst.","Zieh 30 Sekunden lang Grimassen.","Stell pantomimisch deinen Lieblingsfilm dar."],
+        ["Sprich die nächsten zwei Runden mit einem erfundenen Akzent.","Mache 10 Kniebeugen, während du ein Kinderlied summst.","Halte eine leidenschaftliche 30-Sekunden-Rede über eine Socke.","Lass die Runde dir eine neue Frisur machen.","Sprich bis zu deinem nächsten Zug nur in Reimen.","Moderiere eine Minute lang die Party wie ein Sportreporter."],
+        ["Lass die Runde ein peinliches Foto von dir machen.","Ruf jemanden an und sing ein Geburtstagslied, obwohl niemand Geburtstag hat.","Lies deine letzte Nachricht laut und dramatisch vor.","Erfinde sofort ein Lied über den Host und sing es vor.","Rede bis zur nächsten Runde kein Wort.","Lass jemanden aus der Runde dein neues Profilbild für heute auswählen."]
+      ],
+      would: [
+        ["Wer würde am ehesten sein Handy im Kühlschrank vergessen?","Wer würde am ehesten zu spät zur eigenen Party kommen?","Wer würde am ehesten vor Mitternacht einschlafen?","Wer würde am ehesten das ganze Buffet leer essen?","Wer würde am ehesten bei einem Trickfilm weinen?","Wer würde am ehesten auf der Tanzfläche anfangen?"],
+        ["Wer würde am ehesten versehentlich berühmt werden?","Wer würde bei einer Zombie-Apokalypse am längsten überleben?","Wer würde am ehesten im Lotto gewinnen und es in einem Monat ausgeben?","Wer würde am ehesten ein Geheimnis nach 5 Minuten ausplaudern?","Wer würde am ehesten spontan auswandern?","Wer würde am ehesten im falschen Zug einschlafen?"],
+        ["Wer würde am ehesten eine Freundschaft wegen eines Spiels riskieren?","Wer würde am ehesten heimlich die Nachrichten anderer lesen?","Wer würde am ehesten für eine Million ein Jahr allein leben?","Wer würde am ehesten eine Notlüge jahrelang durchziehen?","Wer würde am ehesten den eigenen Fehler jemand anderem anhängen?","Wer würde am ehesten seine Vorsätze schon morgen brechen?"]
+      ],
       taboo: [
-        { word: "Sonnenbrand", forbidden: ["Sonne", "rot", "Haut", "Creme", "Sommer"] },
-        { word: "Flughafen", forbidden: ["Flugzeug", "Reise", "Koffer", "Pilot", "Ticket"] },
-        { word: "Kühlschrank", forbidden: ["kalt", "Essen", "Küche", "Gefrierfach", "Strom"] },
-        { word: "Kino", forbidden: ["Film", "Popcorn", "Leinwand", "Sessel", "Ticket"] },
-        { word: "Zahnarzt", forbidden: ["Zahn", "Bohrer", "Arzt", "Schmerz", "Mund"] },
-        { word: "Pizza", forbidden: ["Italien", "Käse", "Tomate", "Teig", "Ofen"] },
-        { word: "Karaoke", forbidden: ["singen", "Mikrofon", "Text", "Musik", "Bühne"] }
+        [{"word":"Pizza","forbidden":["Italien","Käse","Tomate","Teig","Ofen"]},{"word":"Kino","forbidden":["Film","Popcorn","Leinwand","Sessel","Ticket"]},{"word":"Kühlschrank","forbidden":["kalt","Essen","Küche","Gefrierfach","Strom"]},{"word":"Sonnenbrand","forbidden":["Sonne","rot","Haut","Creme","Sommer"]},{"word":"Schneemann","forbidden":["Winter","Karotte","weiß","kalt","bauen"]},{"word":"Fußball","forbidden":["Tor","Ball","Spieler","Stadion","Mannschaft"]},{"word":"Geburtstag","forbidden":["Kuchen","Kerzen","Geschenk","Party","alt"]}],
+        [{"word":"Flughafen","forbidden":["Flugzeug","Reise","Koffer","Pilot","Ticket"]},{"word":"Zahnarzt","forbidden":["Zahn","Bohrer","Arzt","Schmerz","Mund"]},{"word":"Karaoke","forbidden":["singen","Mikrofon","Text","Musik","Bühne"]},{"word":"Feuerwerk","forbidden":["Rakete","Silvester","bunt","Himmel","knallen"]},{"word":"Führerschein","forbidden":["Auto","fahren","Prüfung","Schule","Polizei"]},{"word":"Wecker","forbidden":["Morgen","klingeln","aufstehen","Uhr","schlafen"]},{"word":"Achterbahn","forbidden":["Looping","schnell","Freizeitpark","Schienen","schreien"]}],
+        [{"word":"Vorsatz","forbidden":["Neujahr","Ziel","aufhören","vornehmen","Januar"]},{"word":"Gewissen","forbidden":["gut","schlecht","Schuld","Moral","Gefühl"]},{"word":"Inflation","forbidden":["Geld","Preise","teuer","Wirtschaft","steigen"]},{"word":"Schwerkraft","forbidden":["Erde","fallen","Newton","Anziehung","Gewicht"]},{"word":"Déjà-vu","forbidden":["schon","gesehen","erleben","Gefühl","Erinnerung"]},{"word":"Ironie","forbidden":["Gegenteil","Witz","meinen","Sarkasmus","ernst"]},{"word":"Algorithmus","forbidden":["Computer","Mathe","Programm","Schritte","Daten"]}]
       ],
       estimate: [
-        { q: "Wie viele Meter ist der Eiffelturm (inkl. Antenne) hoch?", a: "330 m" },
-        { q: "Wie viele Knochen hat ein erwachsener Mensch?", a: "206 Knochen" },
-        { q: "In welchem Jahr wurde das erste iPhone vorgestellt?", a: "2007" },
-        { q: "Wie viele Tasten hat ein klassisches Klavier?", a: "88 Tasten" },
-        { q: "Wie viele Länder hat die Europäische Union (EU)?", a: "27 Länder" },
-        { q: "Wie viele Herzen hat ein Tintenfisch?", a: "3 Herzen" },
-        { q: "Wie viele Felder hat ein Schachbrett?", a: "64 Felder" }
+        [{"q":"Wie viele Felder hat ein Schachbrett?","a":"64 Felder"},{"q":"Wie viele Tasten hat ein klassisches Klavier?","a":"88 Tasten"},{"q":"Wie viele Länder hat die Europäische Union (EU)?","a":"27 Länder"},{"q":"Wie viele Herzen hat ein Tintenfisch?","a":"3 Herzen"},{"q":"Wie viele Stunden hat eine Woche?","a":"168 Stunden"},{"q":"Wie viele Karten hat ein Skatblatt?","a":"32 Karten"}],
+        [{"q":"Wie viele Meter ist der Eiffelturm (inkl. Antenne) hoch?","a":"330 m"},{"q":"Wie viele Knochen hat ein erwachsener Mensch?","a":"206 Knochen"},{"q":"In welchem Jahr wurde das erste iPhone vorgestellt?","a":"2007"},{"q":"Wie viele Meter hoch ist der Kölner Dom?","a":"Rund 157 m"},{"q":"Wie viele Kilometer lang ist ein Marathon?","a":"42,195 km"},{"q":"In welchem Jahr sank die Titanic?","a":"1912"}],
+        [{"q":"Wie viele Minuten hat ein Jahr mit 365 Tagen?","a":"525.600 Minuten"},{"q":"Wie viele Kilometer ist der Mond im Schnitt von der Erde entfernt?","a":"Rund 384.400 km"},{"q":"Wie viele Meter hoch ist der Mount Everest?","a":"Rund 8.849 m"},{"q":"Wie viele Meter hoch ist der Burj Khalifa?","a":"828 m"},{"q":"Wie viele Kilometer pro Sekunde legt das Licht ungefähr zurück?","a":"Rund 300.000 km/s"},{"q":"In welchem Jahr wurde die Universität Heidelberg gegründet?","a":"1386"}]
       ],
-      impostor: ["Sushi", "Döner", "Kino", "Flughafen", "Pinguin", "Giraffe", "Zahnbürste", "Regenschirm", "Pilot", "Feuerwehrmann", "Strand", "Freizeitpark"]
+      impostor: [
+        ["Sushi","Döner","Kino","Pinguin","Giraffe","Zahnbürste","Strand","Pizza","Schule","Weihnachtsbaum"],
+        ["Flughafen","Regenschirm","Pilot","Feuerwehrmann","Freizeitpark","Bibliothek","Camping","Hochzeit","Museum","Aufzug"],
+        ["Nostalgie","Lampenfieber","Schatten","Echo","Gerücht","Horizont","Heimweh","Zufall","Stille","Kompromiss"]
+      ]
     };
 
     const BONUS_LISTS = { whoami: "whoami", tod: "tod_truth", would: "would", taboo: "taboo", estimate: "estimate", impostor: "impostor" };
-    const bonusList = b => BONUS_DATA[b.type === "tod" && b.dare ? "tod_dare" : BONUS_LISTS[b.type]];
+    const bonusList = b => BONUS_DATA[b.type === "tod" && b.dare ? "tod_dare" : BONUS_LISTS[b.type]][b.level];
+
+    // p.score holds the Jeopardy points, p.extra the points of each bonus game.
+    const GAME_NAMES = { whoami: "Wer bin ich?", tod: "Wahrheit/Pflicht", would: "Wer würde eher?", taboo: "Tabu", estimate: "Schätzfragen", impostor: "Impostor" };
+    const total = p => p.score + Object.values(p.extra || {}).reduce((a, b) => a + b, 0);
+    const gamePoints = p => state.live === "bonus" && state.bonus ? p.extra?.[state.bonus.type] || 0 : p.score;
+    const bonusValue = () => (state.bonus.level + 1) * 100;
+
+    function changeBonus(id, delta) {
+      const p = state.players.find(x => x.id === id);
+      if (!p || !state.bonus) return;
+      const { type } = state.bonus;
+      p.extra = { ...p.extra, [type]: (p.extra?.[type] || 0) + delta };
+      if (delta > 0) SFX.plus(); else SFX.minus();
+      commit();
+    }
+
+    function bonusCorrect() {
+      const p = state.players.find(x => x.name === state.buzzerWinner);
+      if (!p) return;
+      state.buzzerWinner = null;
+      changeBonus(p.id, bonusValue());
+      showToast(`${p.name} bekommt ${bonusValue()} Punkte! 🎉`);
+    }
+
+    function winnerHtml() {
+      const ranked = [...state.players].sort((a, b) => total(b) - total(a));
+      const title = `<div class="text-sm font-extrabold text-amber-800">🏆 Gewinner des Tages</div>`;
+      if (!ranked.some(p => total(p) !== 0)) return title + `<div class="text-xl font-black text-indigo-950">Noch keine Punkte vergeben</div>`;
+      const best = total(ranked[0]);
+      const names = ranked.filter(p => total(p) === best).map(p => esc(p.name));
+      return title + `<div class="text-3xl sm:text-5xl font-black text-indigo-950 break-words">${names.join(" & ")}</div>
+        <div class="text-lg font-bold text-stone-700">${names.length > 1 ? "Gleichstand mit " : ""}${best} Punkte${names.length > 1 ? "n" : ""}</div>
+        <ol class="space-y-2 text-left">${ranked.map(p => {
+          const parts = [["Jeopardy", p.score], ...Object.entries(p.extra || {}).map(([t, n]) => [GAME_NAMES[t], n])].filter(([, n]) => n);
+          return `<li class="rounded-2xl border border-stone-900/10 bg-white p-4 ${total(p) === best ? "ring-2 ring-amber-500" : ""}">
+            <div class="flex justify-between gap-3 font-black"><span class="min-w-0 truncate">${1 + ranked.filter(x => total(x) > total(p)).length}. ${esc(p.name)}</span><span>${total(p)}</span></div>
+            <div class="mt-1 text-xs font-semibold text-stone-600">${parts.map(([g, n]) => `${g}: ${n}`).join(" · ") || "Keine Punkte"}</div>
+          </li>`;
+        }).join("")}</ol>`;
+    }
 
     const usedBonus = {};
-    function pickUnique(key, arr) {
+    function pickUnique(list) {
+      const arr = BONUS_DATA[list][state.bonusLevel];
+      const key = list + state.bonusLevel;
       if (!usedBonus[key] || usedBonus[key].length >= arr.length) usedBonus[key] = [];
       const avail = arr.filter((_, i) => !usedBonus[key].includes(i));
       const idx = arr.indexOf(avail[Math.floor(Math.random() * avail.length)]);
@@ -745,15 +838,20 @@
       }
       SFX.select();
       state.buzzerWinner = null;
-      state.bonus = { type, i: type === "tod" ? null : pickUnique(type, BONUS_DATA[BONUS_LISTS[type]]), reveal: false };
+      state.bonus = { type, i: type === "tod" ? null : pickUnique(BONUS_LISTS[type]), level: state.bonusLevel, reveal: false };
       if (type === "impostor") state.bonus.impostor = state.players[Math.floor(Math.random() * state.players.length)]?.name || "Spieler 1";
       setView("bonus");
+    }
+
+    function setLevel(level) {
+      state.bonusLevel = level;
+      openBonusGame(state.bonus?.type || "whoami");
     }
 
     function drawTod(dare) {
       const key = dare ? "tod_dare" : "tod_truth";
       state.buzzerWinner = null;
-      state.bonus = { type: "tod", dare, i: pickUnique(key, BONUS_DATA[key]) };
+      state.bonus = { type: "tod", dare, i: pickUnique(key), level: state.bonusLevel };
       commit();
     }
 
@@ -766,38 +864,39 @@
     function bonusHtml(b, controls) {
       const buttons = html => controls ? `<div class="flex flex-wrap justify-center gap-3">${html}</div>` : "";
       const item = b.i === null ? null : bonusList(b)[b.i];
+      const badge = `<div><span class="px-3 py-1 rounded-full bg-stone-900/10 text-xs font-bold text-stone-700">${LEVELS[b.level]}</span></div>`;
       if (b.type === "whoami") {
-        return `<div class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">🤔 Wer bin ich?</div>
+        return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">🤔 Wer bin ich?</div>
           <div class="text-3xl sm:text-5xl font-black text-indigo-950">${item}</div>
           <p class="text-sm text-stone-600">Rateperson schaut kurz weg – alle anderen stellen &amp; beantworten Ja/Nein-Fragen!</p>
           ${buttons(`<button onclick="openBonusGame('whoami')" class="btn-spring btn-festive px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Figur</button>`)}`;
       }
       if (b.type === "tod") {
-        return `<div class="text-xs font-extrabold uppercase tracking-widest text-rose-600">🔥 Wahrheit oder Pflicht</div>
+        return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-rose-600">🔥 Wahrheit oder Pflicht</div>
           <div class="text-2xl sm:text-3xl font-black text-indigo-950">${item ? (b.dare ? "Pflicht: " : "Wahrheit: ") + item : "Wähle Wahrheit oder Pflicht!"}</div>
           ${buttons(`<button onclick="drawTod(false)" class="btn-spring px-6 py-3 rounded-full bg-indigo-900 text-amber-50 text-sm font-bold">💬 Wahrheit</button>
             <button onclick="drawTod(true)" class="btn-spring px-6 py-3 rounded-full bg-rose-600 text-white text-sm font-bold">🔥 Pflicht</button>`)}`;
       }
       if (b.type === "would") {
-        return `<div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">👉 Wer würde eher?</div>
+        return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">👉 Wer würde eher?</div>
           <div class="text-2xl sm:text-4xl font-black text-indigo-950">${item}</div>
           <p class="text-sm text-stone-600">Auf 3 zeigen alle gleichzeitig auf die Person!</p>
           ${buttons(`<button onclick="openBonusGame('would')" class="btn-spring btn-gold px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Frage</button>`)}`;
       }
       if (b.type === "taboo") {
-        return `<div class="text-xs font-extrabold uppercase tracking-widest text-teal-700">🚫 Tabu</div>
+        return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-teal-700">🚫 Tabu</div>
           <div class="text-3xl sm:text-5xl font-black text-teal-950">${item.word}</div>
           <div class="flex flex-wrap justify-center gap-2">${item.forbidden.map(f => `<span class="px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-800 text-sm font-bold">🚫 ${f}</span>`).join("")}</div>
           ${buttons(`<button onclick="openBonusGame('taboo')" class="btn-spring px-6 py-3 rounded-full bg-teal-700 text-white text-sm font-bold">🎲 Nächste Karte</button>`)}`;
       }
       if (b.type === "estimate") {
-        return `<div class="text-xs font-extrabold uppercase tracking-widest text-sky-700">🎯 Schätzfrage</div>
+        return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-sky-700">🎯 Schätzfrage</div>
           <div class="text-2xl sm:text-3xl font-black text-indigo-950">${item.q}</div>
           ${b.reveal ? `<div class="inline-block mx-auto px-5 py-2.5 rounded-full bg-emerald-600 text-white text-lg font-black">Lösung: ${item.a}</div>` : ""}
           ${buttons(`<button onclick="revealBonus()" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Lösung zeigen</button>
             <button onclick="openBonusGame('estimate')" class="btn-spring px-6 py-3 rounded-full bg-sky-700 text-white text-sm font-bold">🎲 Nächste Frage</button>`)}`;
       }
-      return `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
+      return badge + `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
           <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht! Jeder schaut nur auf sein eigenes Handy.</p>
           ${b.reveal ? `<div class="p-4 rounded-2xl bg-purple-950 text-amber-200 text-base font-bold">Wort: ${item} &nbsp;|&nbsp; Impostor: ${esc(b.impostor)}</div>` : ""}
           ${buttons(`<button onclick="revealBonus()" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Auflösen</button>
@@ -805,6 +904,7 @@
     }
 
     function playerLiveHtml() {
+      if (state.live === "winner") return winnerHtml();
       if (state.live === "bonus" && state.bonus?.type === "impostor" && !state.bonus.reveal) {
         const me = state.players.find(p => p.id === state.selectedPlayerId);
         const role = !me ? "Wähle unten deinen Namen" : me.name === state.bonus.impostor ? "Du bist der Impostor! 🤫" : "Wort: " + bonusList(state.bonus)[state.bonus.i];
@@ -894,6 +994,16 @@
       commit();
     }
 
+    // Gives the question's points to whoever buzzed and closes it.
+    function answerCorrect() {
+      const p = state.players.find(x => x.name === state.buzzerWinner);
+      if (!p || !state.question) return;
+      const { pts } = state.board[state.question.cIdx].cells[state.question.rIdx];
+      changeScore(p.id, pts);
+      closeQuestion(true);
+      showToast(`${p.name} bekommt ${pts} Punkte! 🎉`);
+    }
+
     function renderQuestion() {
       const open = state.isHost && state.question;
       document.getElementById("modal-question").classList.toggle("hidden", !open);
@@ -906,6 +1016,9 @@
       const ans = document.getElementById("q-answer-box");
       ans.textContent = "Antwort: " + cell.a;
       ans.classList.toggle("hidden", !state.question.revealed);
+      const correct = document.getElementById("q-correct");
+      correct.disabled = !state.buzzerWinner;
+      correct.textContent = `✅ Antwort richtig (+${cell.pts})`;
       document.getElementById("q-buzzer").textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat gebuzzert!` : "";
     }
 
@@ -923,7 +1036,7 @@
 
     function removePlayer(id) {
       const p = state.players.find(x => x.id === id);
-      if (!p || !confirm(`${p.name} mit ${p.score} Punkten entfernen?`)) return;
+      if (!p || !confirm(`${p.name} mit ${total(p)} Punkten entfernen?`)) return;
       if (state.buzzerWinner === p.name) state.buzzerWinner = null;
       state.players = state.players.filter(p => p.id !== id);
       commit();
@@ -966,9 +1079,29 @@
       renderBoards();
       renderQuestion();
       document.getElementById("player-live").innerHTML = playerLiveHtml();
+      document.getElementById("bonus-levels").innerHTML = LEVELS.map((name, i) =>
+        `<button onclick="setLevel(${i})" aria-pressed="${i === state.bonusLevel}" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 text-xs font-bold ${i === state.bonusLevel ? "bg-stone-900 text-stone-50" : "bg-white text-stone-900"}">${name}</button>`).join("");
       document.getElementById("bonus-stage").innerHTML = state.bonus ? bonusHtml(state.bonus, true) + (state.buzzerWinner ? `
         <p class="text-base font-black text-rose-600">🔔 ${esc(state.buzzerWinner)} hat gebuzzert!</p>
-        <div><button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button></div>` : "") : "";
+        <div class="flex flex-wrap justify-center gap-2.5"><button onclick="bonusCorrect()" class="btn-spring px-5 py-2.5 rounded-full bg-emerald-700 text-white text-sm font-bold">✅ Antwort richtig (+${bonusValue()})</button>
+          <button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button></div>` : "") : "";
+
+      document.getElementById("winner-stage").innerHTML = winnerHtml();
+      if (state.bonus) {
+        const pts = bonusValue();
+        document.getElementById("bonus-points-title").textContent = `Punkte bei „${GAME_NAMES[state.bonus.type]}“`;
+        document.getElementById("bonus-points").innerHTML = state.players.map(p => `
+          <div class="rounded-2xl border border-stone-900/10 bg-white p-3.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">${esc(p.name)}</div>
+              <div class="text-xs font-bold text-stone-600">${p.extra?.[state.bonus.type] || 0} Punkte</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="changeBonus('${p.id}', -${pts})" class="btn-spring w-11 h-9 rounded-full border border-stone-900/15 text-xs font-bold">-${pts}</button>
+              <button onclick="changeBonus('${p.id}', ${pts})" class="btn-spring w-11 h-9 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+${pts}</button>
+            </div>
+          </div>`).join("");
+      }
 
       const tvScore = document.getElementById("tv-scoreboard");
       if (tvScore) {
@@ -976,6 +1109,7 @@
           <div class="panel rounded-2xl p-4 text-center ${state.buzzerWinner === p.name ? "ring-2 ring-stone-900" : ""}">
             <div class="text-xs font-bold text-stone-500 truncate">${esc(p.name)}</div>
             <div class="text-2xl font-black mt-1">${p.score}</div>
+            <div class="text-xs font-semibold text-stone-600">Gesamt ${total(p)}</div>
           </div>
         `).join("");
       }
@@ -990,7 +1124,7 @@
       }
       const activeP = state.players.find(x => x.id === state.selectedPlayerId);
       const pill = document.getElementById("player-score-pill");
-      if (pill) pill.textContent = (activeP ? activeP.score : 0) + " Punkte";
+      if (pill) pill.textContent = activeP ? `${gamePoints(activeP)} Punkte · Gesamt ${total(activeP)}` : "0 Punkte";
 
       const bStat = document.getElementById("buzzer-status");
       if (bStat) bStat.textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat zuerst gedrückt!` : canBuzz() ? "Bereit zum Drücken" : "Warte auf die nächste Frage";
@@ -1004,7 +1138,7 @@
           <div class="rounded-2xl border border-stone-900/12 bg-white/80 p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="font-bold text-sm truncate">${esc(p.name)}</div>
-              <div class="text-xs font-black text-stone-500">${p.score} Pkt.</div>
+              <div class="text-xs font-bold text-stone-600">Jeopardy ${p.score} · Gesamt ${total(p)}</div>
             </div>
             <div class="flex items-center gap-1">
               <button onclick="changeScore('${p.id}', -100)" class="btn-spring w-11 h-9 rounded-full border border-stone-900/15 text-xs font-bold">-100</button>
