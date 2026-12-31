@@ -573,7 +573,8 @@
     function receiveState(text) {
       const d = unpackState(text);
       if (!d || d.rev <= state.rev) return;
-      const started = d.live && d.live !== state.live;
+      // rev 0 = first state after loading: stay in the start menu even if a game is already running
+      const started = state.rev && d.live && d.live !== state.live;
       if (d.buzzerWinner && !state.buzzerWinner && state.rev) SFX.buzzer();
       const { rev, players, buzzerWinner, question, bonus, live, board } = d;
       Object.assign(state, { rev, players, buzzerWinner, question, bonus, live, board });
