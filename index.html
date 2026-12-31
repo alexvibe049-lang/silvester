@@ -135,14 +135,14 @@
   <div id="confetti-layer"></div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-semibold shadow-xl"></div>
+  <div id="toast" class="hidden pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-semibold shadow-xl"></div>
 
   <!-- Header -->
   <header class="sticky top-0 z-30 panel border-b border-amber-500/20">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <button onclick="setView('home')" class="btn-spring flex items-center gap-2.5 text-left">
         <span class="w-10 h-10 rounded-2xl btn-gold flex items-center justify-center font-black text-sm">27</span>
-        <div>
+        <div class="hidden sm:block">
           <div class="font-black tracking-tight text-sm sm:text-base leading-none">Silvester Jeopardy</div>
           <div class="text-[11px] text-amber-800/80 font-semibold">Sparkle Edition 2027</div>
         </div>
@@ -152,7 +152,7 @@
         <span role="status" class="inline-flex gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-stone-900/10 text-[11px] font-bold text-stone-700"><span id="sync-dot">🟡</span><span id="sync-label" class="sr-only sm:not-sr-only">Verbinde…</span></span>
         <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-spring px-3 py-2 rounded-full bg-white/80 border border-amber-500/30 text-amber-950 text-xs font-extrabold shadow-sm" title="Sound an/aus">🔊</button>
         <button onclick="burstConfetti(36); SFX.confetti();" class="btn-spring px-3 py-2 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-white text-xs font-extrabold shadow-md" title="Konfetti!">🎊</button>
-        <button onclick="setView('bonus')" class="btn-spring px-3.5 py-2 rounded-full bg-amber-100 border border-amber-500/35 text-amber-950 text-xs font-bold">🎉 Bonus-Spiele</button>
+        <button onclick="setView('bonus')" class="btn-spring px-3.5 py-2 rounded-full bg-amber-100 border border-amber-500/35 text-amber-950 text-xs font-bold">🎉<span class="sr-only sm:not-sr-only"> Bonus-Spiele</span></button>
         <button onclick="setView('home')" class="btn-spring btn-festive px-4 py-2 rounded-full text-xs font-bold">Start</button>
       </div>
     </div>
@@ -310,8 +310,8 @@
       <div class="panel rounded-3xl p-5 space-y-3">
         <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Spieler verwalten</div>
         <form onsubmit="addPlayer(event)" class="flex gap-2">
-          <input id="new-player-input" type="text" maxlength="20" placeholder="Neuer Spieler…" class="flex-1 px-4 py-2.5 rounded-full border border-stone-900/15 bg-white text-sm font-medium focus:outline-none" />
-          <button type="submit" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+ Hinzufügen</button>
+          <input id="new-player-input" type="text" maxlength="20" placeholder="Neuer Spieler…" class="flex-1 min-w-0 px-4 py-2.5 rounded-full border border-stone-900/15 bg-white text-sm font-medium focus:outline-none" />
+          <button type="submit" class="btn-spring shrink-0 whitespace-nowrap px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+ Hinzufügen</button>
         </form>
         <div id="mod-players" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2"></div>
       </div>
@@ -445,8 +445,8 @@
           { q: "In welchem Land feiert man Neujahr traditionell mit 12 Weintrauben?", a: "Spanien" },
           { q: "Welches Lied singt man im englischsprachigen Raum um Mitternacht?", a: "Auld Lang Syne" },
           { q: "Wie heißt der letzte Tag des Jahres in Deutschland?", a: "Silvester" },
-          { q: "Welches TV-Sketche-Highlight läuft jedes Jahr an Silvester?", a: "Dinner for One" },
-          { q: "Welcher Edelmetall-Klassiker war früher zum Zukunft-Orakeln beliebt?", a: "Bleigießen (heute Wachsgießen)" },
+          { q: "Welcher TV-Sketch läuft jedes Jahr an Silvester?", a: "Dinner for One" },
+          { q: "Mit welchem Silvesterbrauch sagte man früher die Zukunft voraus?", a: "Bleigießen (heute Wachsgießen)" },
           { q: "In welcher Stadt fällt der berühmte New Year’s Eve Ball?", a: "New York (Times Square)" }
         ]
       },
@@ -545,7 +545,7 @@
     function unpackState(text) {
       let d;
       try { d = JSON.parse(text); } catch { return null; }
-      const ok = d && Number.isSafeInteger(d.rev)
+      const ok = d && Number.isSafeInteger(d.rev) && d.rev < Date.now() + 864e5
         && Array.isArray(d.players) && d.players.length <= 100
         && d.players.every(p => p && /^\w{1,30}$/.test(p.id) && typeof p.name === "string" && p.name.length <= 20 && Number.isSafeInteger(p.score))
         && (d.buzzerWinner === null || typeof d.buzzerWinner === "string")
@@ -561,23 +561,35 @@
       return d;
     }
 
+    // A buzz belongs to the open question or bonus round and ends with it.
+    const roundOpen = () => Boolean(state.live === "board" ? state.question : state.live === "bonus" && state.bonus);
+    const canBuzz = () => roundOpen() && !(state.live === "board" && state.question.revealed);
+
+    function settle() {
+      if (!roundOpen()) state.buzzerWinner = null;
+      // Backup, so a host who reloads never overwrites the game with an empty one.
+      localStorage.setItem("silvester-state", packState());
+    }
+
     // Call after every host change: shows it here and sends it to all devices.
     function commit() {
       if (state.isHost) {
         state.rev = Math.max(Date.now(), state.rev + 1);
+        settle();
         send("/state", packState(), { retain: true, qos: 1 });
       }
       renderAll();
     }
 
-    function receiveState(text) {
+    // onLoad: first state after opening the page, stay in the start menu even if a game is already running
+    function receiveState(text, onLoad) {
       const d = unpackState(text);
       if (!d || d.rev <= state.rev) return;
-      // rev 0 = first state after loading: stay in the start menu even if a game is already running
-      const started = state.rev && d.live && d.live !== state.live;
-      if (d.buzzerWinner && !state.buzzerWinner && state.rev) SFX.buzzer();
+      const started = !onLoad && d.live && d.live !== state.live;
+      if (d.buzzerWinner && !state.buzzerWinner && !onLoad) SFX.buzzer();
       const { rev, players, buzzerWinner, question, bonus, live, board } = d;
       Object.assign(state, { rev, players, buzzerWinner, question, bonus, live, board });
+      settle();
       if (started && !state.isHost) {
         setView("player");
         showToast("Der Host hat gestartet! 🎉");
@@ -588,7 +600,7 @@
 
     function registerBuzz(id) {
       const p = state.players.find(x => x.id === id);
-      if (!p || state.buzzerWinner) return;
+      if (!p || state.buzzerWinner || !canBuzz()) return;
       state.buzzerWinner = p.name;
       SFX.buzzer();
       showToast(p.name + " hat gebuzzert!");
@@ -612,12 +624,22 @@
         });
         link.on("close", showNet);
         link.on("error", err => console.error("Sync:", url, err));
-        link.on("message", (topic, payload) => {
-          (topic.endsWith("/state") ? receiveState : receiveBuzz)(payload.toString());
+        let first = true;
+        link.on("message", (topic, payload, packet) => {
+          if (!topic.endsWith("/state")) return receiveBuzz(payload.toString());
+          receiveState(payload.toString(), first && packet.retain);
+          first = false;
         });
         return link;
       });
     }
+
+    // A phone that slept can hold a dead connection that still looks connected.
+    let hiddenAt = 0;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > 10000) links.forEach(l => l.reconnect());
+    });
 
     function showNet() {
       const [dot, label] = isOnline() ? ["🟢", "Live"] : ["🔴", "Offline"];
@@ -633,9 +655,13 @@
       showToast._timer = setTimeout(() => t.classList.add("hidden"), 2200);
     }
 
-    function shuffleBoard() {
+    function dealBoard() {
       state.board = QUESTION_POOL.map((cat, cIdx) =>
         makeColumn(cIdx, cat.items.map((_, i) => [i, false]).sort(() => Math.random() - 0.5).slice(0, 5)));
+    }
+
+    function shuffleBoard() {
+      dealBoard();
       state.question = null;
       commit();
       SFX.shuffle();
@@ -658,6 +684,7 @@
         showToast("Nur der Host kann Spiele starten 🔒");
         return;
       }
+      if (document.getElementById("view-" + view).classList.contains("hidden")) window.scrollTo(0, 0);
       ["home", "bonus", "tv", "player", "mod"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
       });
@@ -717,6 +744,7 @@
         return;
       }
       SFX.select();
+      state.buzzerWinner = null;
       state.bonus = { type, i: type === "tod" ? null : pickUnique(type, BONUS_DATA[BONUS_LISTS[type]]), reveal: false };
       if (type === "impostor") state.bonus.impostor = state.players[Math.floor(Math.random() * state.players.length)]?.name || "Spieler 1";
       setView("bonus");
@@ -724,6 +752,7 @@
 
     function drawTod(dare) {
       const key = dare ? "tod_dare" : "tod_truth";
+      state.buzzerWinner = null;
       state.bonus = { type: "tod", dare, i: pickUnique(key, BONUS_DATA[key]) };
       commit();
     }
@@ -769,13 +798,18 @@
             <button onclick="openBonusGame('estimate')" class="btn-spring px-6 py-3 rounded-full bg-sky-700 text-white text-sm font-bold">🎲 Nächste Frage</button>`)}`;
       }
       return `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
-          <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht!</p>
+          <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht! Jeder schaut nur auf sein eigenes Handy.</p>
           ${b.reveal ? `<div class="p-4 rounded-2xl bg-purple-950 text-amber-200 text-base font-bold">Wort: ${item} &nbsp;|&nbsp; Impostor: ${esc(b.impostor)}</div>` : ""}
           ${buttons(`<button onclick="revealBonus()" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Auflösen</button>
             <button onclick="openBonusGame('impostor')" class="btn-spring px-6 py-3 rounded-full bg-purple-800 text-white text-sm font-bold">🎲 Neue Runde</button>`)}`;
     }
 
     function playerLiveHtml() {
+      if (state.live === "bonus" && state.bonus?.type === "impostor" && !state.bonus.reveal) {
+        const me = state.players.find(p => p.id === state.selectedPlayerId);
+        const role = !me ? "Wähle unten deinen Namen" : me.name === state.bonus.impostor ? "Du bist der Impostor! 🤫" : "Wort: " + bonusList(state.bonus)[state.bonus.i];
+        return bonusHtml(state.bonus, false) + `<div class="text-2xl font-black text-purple-950">${role}</div>`;
+      }
       if (state.live === "bonus" && state.bonus) return bonusHtml(state.bonus, false);
       if (state.live === "board" && state.question) {
         const col = state.board[state.question.cIdx];
@@ -880,6 +914,7 @@
       const inp = document.getElementById("new-player-input");
       const name = inp.value.trim();
       if (!name) return;
+      if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return showToast("Den Namen gibt es schon");
       state.players.push({ id: "p_" + Date.now(), name, score: 0 });
       inp.value = "";
       commit();
@@ -887,6 +922,9 @@
     }
 
     function removePlayer(id) {
+      const p = state.players.find(x => x.id === id);
+      if (!p || !confirm(`${p.name} mit ${p.score} Punkten entfernen?`)) return;
+      if (state.buzzerWinner === p.name) state.buzzerWinner = null;
       state.players = state.players.filter(p => p.id !== id);
       commit();
     }
@@ -910,9 +948,12 @@
       const p = state.players.find(x => x.id === state.selectedPlayerId);
       if (!p) return showToast("Wähle zuerst deinen Namen");
       if (state.buzzerWinner) return;
+      if (!canBuzz()) return showToast("Warte auf die nächste Frage");
       if (state.isHost) return registerBuzz(p.id);
       if (!isOnline()) return showToast("Keine Verbindung zum Host");
-      send("/buzz", p.id + ":" + Math.random().toString(36).slice(2), { qos: 1 });
+      // Only connected relays: a queued buzz would arrive later and count for another question.
+      const buzz = p.id + ":" + Math.random().toString(36).slice(2);
+      links.filter(l => l.connected).forEach(l => l.publish(TOPIC + "/buzz", buzz, { qos: 1 }));
     }
 
     function resetBuzzer() {
@@ -925,7 +966,9 @@
       renderBoards();
       renderQuestion();
       document.getElementById("player-live").innerHTML = playerLiveHtml();
-      document.getElementById("bonus-stage").innerHTML = state.bonus ? bonusHtml(state.bonus, true) : "";
+      document.getElementById("bonus-stage").innerHTML = state.bonus ? bonusHtml(state.bonus, true) + (state.buzzerWinner ? `
+        <p class="text-base font-black text-rose-600">🔔 ${esc(state.buzzerWinner)} hat gebuzzert!</p>
+        <div><button onclick="resetBuzzer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Buzzer freigeben</button></div>` : "") : "";
 
       const tvScore = document.getElementById("tv-scoreboard");
       if (tvScore) {
@@ -950,7 +993,7 @@
       if (pill) pill.textContent = (activeP ? activeP.score : 0) + " Punkte";
 
       const bStat = document.getElementById("buzzer-status");
-      if (bStat) bStat.textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat zuerst gedrückt!` : "Bereit zum Drücken";
+      if (bStat) bStat.textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat zuerst gedrückt!` : canBuzz() ? "Bereit zum Drücken" : "Warte auf die nächste Frage";
 
       const modInfo = document.getElementById("mod-buzzer-info");
       if (modInfo) modInfo.textContent = state.buzzerWinner ? `Gebuzzert: ${state.buzzerWinner}` : "Kein aktiver Buzzer";
@@ -964,8 +1007,8 @@
               <div class="text-xs font-black text-stone-500">${p.score} Pkt.</div>
             </div>
             <div class="flex items-center gap-1">
-              <button onclick="changeScore('${p.id}', -100)" class="btn-spring w-8 h-8 rounded-full border border-stone-900/15 text-xs font-bold">-100</button>
-              <button onclick="changeScore('${p.id}', 100)" class="btn-spring w-8 h-8 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+100</button>
+              <button onclick="changeScore('${p.id}', -100)" class="btn-spring w-11 h-9 rounded-full border border-stone-900/15 text-xs font-bold">-100</button>
+              <button onclick="changeScore('${p.id}', 100)" class="btn-spring w-11 h-9 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+100</button>
               <button onclick="removePlayer('${p.id}')" class="btn-spring w-7 h-7 rounded-full text-stone-400 hover:text-stone-900 text-xs font-bold">✕</button>
             </div>
           </div>
@@ -1012,7 +1055,9 @@
     }
 
     window.onload = () => {
-      shuffleBoard();
+      dealBoard();
+      const saved = unpackState(localStorage.getItem("silvester-state"));
+      if (saved) Object.assign(state, saved);
       renderAll();
       initAmbientConfetti();
       connectSync();
