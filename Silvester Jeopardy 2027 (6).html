@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silvester Jeopardy 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --cream-bg: #f6efe2;
+      --cream-surface: rgba(255, 252, 245, 0.9);
+      --cream-surface-strong: #fffdf8;
+      --cream-border: rgba(180, 134, 45, 0.22);
+      --cream-ink: #1f1b18;
+      --cream-muted: #6b6156;
+      --gold: #d49b27;
+      --gold-bright: #f2c14e;
+      --rose: #e11d48;
+      --indigo: #312e81;
+      --teal: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(ellipse 85% 55% at 8% -5%, rgba(251, 191, 36, 0.55), transparent 55%),
+        radial-gradient(ellipse 75% 55% at 92% 0%, rgba(236, 72, 153, 0.34), transparent 52%),
+        radial-gradient(ellipse 75% 55% at 15% 100%, rgba(6, 182, 212, 0.28), transparent 55%),
+        radial-gradient(ellipse 80% 55% at 88% 96%, rgba(139, 92, 246, 0.28), transparent 55%),
+        radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.14), transparent 45%),
+        var(--cream-bg);
+      color: var(--cream-ink);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .confetti-bit {
+      position: absolute;
+      top: -16px;
+      border-radius: 4px;
+      opacity: 0.78;
+      animation: confettiFall linear infinite;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); }
+      100% { transform: translateY(110vh) rotate(720deg); }
+    }
+    .hero-panel {
+      background:
+        linear-gradient(135deg, rgba(255, 249, 224, 0.96) 0%, rgba(254, 215, 170, 0.7) 35%, rgba(251, 207, 232, 0.65) 70%, rgba(199, 210, 254, 0.65) 100%);
+      border: 1.5px solid rgba(217, 119, 6, 0.4);
+      box-shadow: 0 22px 54px rgba(236, 72, 153, 0.18);
+    }
+    .btn-festive {
+      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #06b6d4 100%);
+      color: #fffdf8;
+      box-shadow: 0 10px 26px rgba(139, 92, 246, 0.36);
+    }
+    .text-gradient {
+      background: linear-gradient(120deg, #b45309 0%, #e11d48 32%, #7c3aed 65%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .jeopardy-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+    @media (max-width: 768px) {
+      .jeopardy-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.35rem;
+      }
+    }
+    .jeopardy-cell {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.2s ease;
+    }
+    .jeopardy-cell:not(:disabled):hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 16px 30px rgba(49, 46, 129, 0.25);
+      filter: brightness(1.08);
+    }
+    .buzzer-pulse {
+      background: radial-gradient(circle at 30% 25%, #fb7185 0%, #e11d48 45%, #881337 100%);
+      animation: buzzerPulse 1.9s infinite;
+    }
+    @keyframes buzzerPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.42), 0 18px 40px rgba(136, 19, 55, 0.35); }
+      50% { box-shadow: 0 0 0 24px rgba(242, 193, 78, 0), 0 22px 48px rgba(212, 155, 39, 0.45); }
+    }
+    .scroll-reveal {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+      transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scroll-reveal.in-view {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="pb-14">
+  <div id="scroll-progress"></div>
+  <div id="confetti-layer"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-semibold shadow-xl"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 panel border-b border-amber-500/20">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <button onclick="setView('home')" class="btn-spring flex items-center gap-2.5 text-left">
+        <span class="w-10 h-10 rounded-2xl btn-gold flex items-center justify-center font-black text-sm">27</span>
+        <div>
+          <div class="font-black tracking-tight text-sm sm:text-base leading-none">Silvester Jeopardy</div>
+          <div class="text-[11px] text-amber-800/80 font-semibold">Sparkle Edition 2027</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-2">
+        <span id="role-badge" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-indigo-950/5 border border-indigo-900/15 text-xs font-bold text-indigo-950">Lobby</span>
+        <button onclick="burstConfetti(36)" class="btn-spring px-3 py-2 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-white text-xs font-extrabold shadow-md" title="Konfetti!">🎊</button>
+        <button onclick="setView('bonus')" class="btn-spring px-3.5 py-2 rounded-full bg-amber-100 border border-amber-500/35 text-amber-950 text-xs font-bold">🎉 Bonus-Spiele</button>
+        <button onclick="setView('home')" class="btn-spring btn-festive px-4 py-2 rounded-full text-xs font-bold">Start</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-6xl mx-auto px-4 pt-6 sm:pt-8">
+    <!-- START VIEW (Asymmetric Grid + WebGL Hero) -->
+    <section id="view-home" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Hero Card (7 cols) -->
+        <div class="lg:col-span-7 hero-panel rounded-[2rem] p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden min-h-[330px] scroll-reveal in-view">
+          <div class="relative z-10 max-w-md space-y-4">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-600 text-amber-50 text-[11px] font-bold uppercase tracking-widest shadow-sm">✨ Live Silvester Show</span>
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight leading-[1.04] text-gradient">Silvester Jeopardy 2027</h1>
+            <p class="text-sm sm:text-base text-stone-700 leading-relaxed font-medium">
+              Die glanzvolle Quiz-Show im cremigen Gold-Look mit Buzzer, TV-Board, Moderator-Pult und zufällig gemischten Fragen.
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="setView('player')" class="btn-spring btn-festive px-6 py-3 rounded-full font-bold text-sm">Als Spieler öffnen</button>
+              <button onclick="setView('tv')" class="btn-spring btn-gold px-6 py-3 rounded-full font-bold text-sm">TV-Modus starten</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stacked Side Cards (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+          <div class="panel rounded-[2rem] p-6 flex-1 flex flex-col justify-between scroll-reveal in-view border-l-4 border-l-amber-400">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-2">Großbildschirm</div>
+              <h2 class="text-xl font-black text-indigo-950">TV-Modus & Scoreboard</h2>
+              <p class="text-sm text-stone-600 mt-1.5">Zeigt das 5×5 Jeopardy-Board, aktuelle Fragen und den Live-Punktestand aller Spieler.</p>
+            </div>
+            <button onclick="setView('tv')" class="btn-spring mt-4 w-full py-3 rounded-full border border-amber-500/40 bg-amber-50/80 text-amber-950 font-bold text-sm">TV-Ansicht öffnen →</button>
+          </div>
+
+          <div class="panel rounded-[2rem] p-6 flex-1 flex flex-col justify-between scroll-reveal in-view border-l-4 border-l-rose-500">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-2">Steuerung</div>
+              <h2 class="text-xl font-black text-indigo-950">Moderator (PIN)</h2>
+              <p class="text-sm text-stone-600 mt-1.5">Fragen öffnen, Punkte vergeben, Spieler hinzufügen &amp; Board neu mischen.</p>
+            </div>
+            <button onclick="openPinModal()" class="btn-spring btn-festive mt-4 w-full py-3 rounded-full font-bold text-sm">Moderator entsperren</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bonus-Spiele Direkt-Auswahl -->
+      <div class="panel rounded-[2rem] p-6 sm:p-7 space-y-4 scroll-reveal in-view border-t-4 border-t-amber-400">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-rose-600">PartyHub Integration</div>
+            <h2 class="text-xl sm:text-2xl font-black text-indigo-950">🎉 Bonus-Runden &amp; Party-Spiele</h2>
+          </div>
+          <button onclick="setView('bonus')" class="btn-spring btn-gold px-4 py-2 rounded-full text-xs font-bold">Alle 6 Spiele öffnen →</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <button onclick="openBonusGame('whoami')" class="btn-spring p-3.5 rounded-2xl bg-indigo-950/5 border border-indigo-900/10 hover:bg-indigo-950/10 text-center">
+            <div class="text-2xl mb-1">🤔</div>
+            <div class="text-xs font-black text-indigo-950">Wer bin ich?</div>
+          </button>
+          <button onclick="openBonusGame('tod')" class="btn-spring p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/15 text-center">
+            <div class="text-2xl mb-1">🔥</div>
+            <div class="text-xs font-black text-rose-900">Wahrheit / Pflicht</div>
+          </button>
+          <button onclick="openBonusGame('would')" class="btn-spring p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 hover:bg-amber-500/20 text-center">
+            <div class="text-2xl mb-1">👉</div>
+            <div class="text-xs font-black text-amber-950">Wer würde eher?</div>
+          </button>
+          <button onclick="openBonusGame('taboo')" class="btn-spring p-3.5 rounded-2xl bg-teal-500/10 border border-teal-500/20 hover:bg-teal-500/15 text-center">
+            <div class="text-2xl mb-1">🚫</div>
+            <div class="text-xs font-black text-teal-950">Tabu</div>
+          </button>
+          <button onclick="openBonusGame('estimate')" class="btn-spring p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 hover:bg-sky-500/15 text-center">
+            <div class="text-2xl mb-1">🎯</div>
+            <div class="text-xs font-black text-sky-950">Schätzfragen</div>
+          </button>
+          <button onclick="openBonusGame('impostor')" class="btn-spring p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/15 text-center">
+            <div class="text-2xl mb-1">🕵️</div>
+            <div class="text-xs font-black text-purple-950">Impostor</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BONUS GAMES VIEW -->
+    <section id="view-bonus" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-indigo-950">Bonus-Spiele</h2>
+          <p class="text-xs sm:text-sm text-stone-600">Zufällige Fragen, Begriffe &amp; Aufgaben ohne Wiederholung</p>
+        </div>
+        <button onclick="setView('home')" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">← Zurück zum Start</button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="openBonusGame('whoami')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-indigo-900 text-amber-50">🤔 Wer bin ich?</button>
+        <button onclick="openBonusGame('tod')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-rose-600 text-white">🔥 Wahrheit oder Pflicht</button>
+        <button onclick="openBonusGame('would')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-amber-500 text-stone-950">👉 Wer würde eher?</button>
+        <button onclick="openBonusGame('taboo')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-teal-700 text-white">🚫 Tabu</button>
+        <button onclick="openBonusGame('estimate')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-sky-700 text-white">🎯 Schätzfragen</button>
+        <button onclick="openBonusGame('impostor')" class="btn-spring px-4 py-2 rounded-full text-xs font-bold bg-purple-800 text-white">🕵️ Impostor</button>
+      </div>
+
+      <div id="bonus-stage" class="panel rounded-[2rem] p-6 sm:p-8 text-center space-y-5 min-h-[260px] flex flex-col justify-center"></div>
+    </section>
+
+    <!-- TV VIEW -->
+    <section id="view-tv" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Jeopardy Board</h2>
+          <p class="text-xs sm:text-sm text-stone-500" id="tv-status">Wähle eine Frage auf dem Board</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="shuffleBoard()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white/80 text-xs font-bold">🎲 Fragen mischen</button>
+        </div>
+      </div>
+
+      <div id="tv-board" class="jeopardy-grid"></div>
+
+      <div id="tv-scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-2"></div>
+    </section>
+
+    <!-- PLAYER VIEW -->
+    <section id="view-player" class="hidden max-w-md mx-auto space-y-5">
+      <div class="panel rounded-3xl p-6 text-center space-y-4">
+        <div class="text-xs font-bold uppercase tracking-widest text-stone-500">Dein Name</div>
+        <select id="player-select" onchange="selectPlayer(this.value)" class="w-full px-4 py-3 rounded-2xl border border-stone-900/15 bg-white text-sm font-bold focus:outline-none"></select>
+        <div id="player-score-pill" class="inline-flex px-4 py-1.5 rounded-full bg-stone-900/5 text-sm font-bold">0 Punkte</div>
+      </div>
+
+      <div class="panel rounded-3xl p-8 flex flex-col items-center justify-center space-y-5">
+        <button id="buzzer-btn" onclick="pressBuzzer()" class="btn-spring buzzer-pulse w-48 h-48 rounded-full bg-stone-900 text-stone-50 font-black text-2xl tracking-wider shadow-2xl flex items-center justify-center">
+          BUZZ!
+        </button>
+        <p id="buzzer-status" class="text-sm font-semibold text-stone-600 text-center">Bereit zum Drücken</p>
+      </div>
+    </section>
+
+    <!-- MODERATOR VIEW -->
+    <section id="view-mod" class="hidden space-y-5">
+      <div class="panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-black">Moderator-Pult</h2>
+          <p class="text-xs text-stone-500" id="mod-buzzer-info">Kein aktiver Buzzer</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="resetBuzzer()" class="btn-spring px-4 py-2 rounded-full border border-stone-900/15 bg-white text-xs font-bold">Buzzer freigeben</button>
+          <button onclick="shuffleBoard()" class="btn-spring px-4 py-2 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">🎲 Fragen mischen</button>
+        </div>
+      </div>
+
+      <div class="panel rounded-3xl p-5 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Spieler verwalten</div>
+        <form onsubmit="addPlayer(event)" class="flex gap-2">
+          <input id="new-player-input" type="text" maxlength="20" placeholder="Neuer Spieler…" class="flex-1 px-4 py-2.5 rounded-full border border-stone-900/15 bg-white text-sm font-medium focus:outline-none" />
+          <button type="submit" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+ Hinzufügen</button>
+        </form>
+        <div id="mod-players" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2"></div>
+      </div>
+
+      <div class="panel rounded-3xl p-5">
+        <div class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">Board steuern</div>
+        <div id="mod-board" class="jeopardy-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Question Modal -->
+  <div id="modal-question" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 text-center">
+      <div class="flex items-center justify-between">
+        <span id="q-cat" class="px-3 py-1 rounded-full bg-stone-900/10 text-xs font-bold uppercase"></span>
+        <span id="q-pts" class="text-sm font-black"></span>
+      </div>
+      <h3 id="q-text" class="text-2xl sm:text-3xl font-black leading-snug"></h3>
+      <div id="q-answer-box" class="hidden p-4 rounded-2xl bg-stone-900 text-stone-50 text-base font-bold"></div>
+      <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+        <button onclick="revealAnswer()" class="btn-spring px-5 py-2.5 rounded-full border border-stone-900/20 bg-white text-sm font-bold">Antwort zeigen</button>
+        <button onclick="closeQuestion(true)" class="btn-spring px-5 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-bold">Als erledigt schließen</button>
+        <button onclick="closeQuestion(false)" class="btn-spring px-4 py-2.5 rounded-full text-sm font-semibold text-stone-600">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="verifyPin(event)" class="panel rounded-3xl max-w-xs w-full p-6 space-y-4 text-center">
+      <h3 class="text-xl font-black">Moderator-PIN</h3>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="PIN eingeben" class="w-full px-4 py-3 rounded-2xl border border-stone-900/15 bg-white text-center text-lg font-bold tracking-widest focus:outline-none" />
+      <div class="flex gap-2">
+        <button type="button" onclick="closePinModal()" class="btn-spring flex-1 py-2.5 rounded-full border border-stone-900/15 text-sm font-bold">Abbrechen</button>
+        <button type="submit" class="btn-spring flex-1 py-2.5 rounded-full bg-stone-900 text-stone-50 text-sm font-bold">Öffnen</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const QUESTION_POOL = [
+      {
+        cat: "Silvester",
+        items: [
+          { q: "In welchem Land feiert man Neujahr traditionell mit 12 Weintrauben?", a: "Spanien" },
+          { q: "Welches Lied singt man im englischsprachigen Raum um Mitternacht?", a: "Auld Lang Syne" },
+          { q: "Wie heißt der letzte Tag des Jahres in Deutschland?", a: "Silvester" },
+          { q: "Welches TV-Sketche-Highlight läuft jedes Jahr an Silvester?", a: "Dinner for One" },
+          { q: "Welcher Edelmetall-Klassiker war früher zum Zukunft-Orakeln beliebt?", a: "Bleigießen (heute Wachsgießen)" },
+          { q: "In welcher Stadt fällt der berühmte New Year’s Eve Ball?", a: "New York (Times Square)" }
+        ]
+      },
+      {
+        cat: "Musik",
+        items: [
+          { q: "Welche schwedische Popband sang 'Happy New Year'?", a: "ABBA" },
+          { q: "Wie heißt der König des Pop?", a: "Michael Jackson" },
+          { q: "Welches Instrument hat 88 Tasten?", a: "Klavier" },
+          { q: "Wer sang 'Bohemian Rhapsody'?", a: "Queen" },
+          { q: "Wie heißt die bekannteste Oper von Wolfgang Amadeus Mozart?", a: "Die Zauberflöte" },
+          { q: "Welche Stadt gilt als Geburtsort von Techno in Deutschland?", a: "Berlin" }
+        ]
+      },
+      {
+        cat: "Allgemein",
+        items: [
+          { q: "Wie viele Bundesländer hat Deutschland?", a: "16" },
+          { q: "Welcher Planet ist der Sonne am nächsten?", a: "Merkur" },
+          { q: "Wie viele Herzen hat ein Oktopus?", a: "3" },
+          { q: "In welchem Jahr fiel die Berliner Mauer?", a: "1989" },
+          { q: "Wie heißt der höchste Berg der Erde?", a: "Mount Everest" },
+          { q: "Welches chemische Element hat das Symbol 'Au'?", a: "Gold" }
+        ]
+      },
+      {
+        cat: "Filme",
+        items: [
+          { q: "Wie heißt der Zauberer mit der Blitznarbe auf der Stirn?", a: "Harry Potter" },
+          { q: "Welcher Film gewann als erster Animationsfilm eine Oscar-Nominierung für den besten Film?", a: "Die Schöne und das Biest" },
+          { q: "Wer führte Regie bei 'Titanic' und 'Avatar'?", a: "James Cameron" },
+          { q: "Wie heißt der sprechende Schneemann in 'Die Eiskönigin'?", a: "Olaf" },
+          { q: "In welcher Stadt spielt 'Ratatouille'?", a: "Paris" },
+          { q: "Welche Farbe hat die Pille, die Neo in 'Matrix' schluckt?", a: "Rot" }
+        ]
+      },
+      {
+        cat: "Party-Mix",
+        items: [
+          { q: "Aus welchem Land stammt das Wort 'Karaoke'?", a: "Japan" },
+          { q: "Wie heißt die größte Insel der Welt?", a: "Grönland" },
+          { q: "Wie viele Minuten hat ein voller Tag?", a: "1.440 Minuten" },
+          { q: "Welches Tier schläft bis zu 20 Stunden am Tag?", a: "Koala" },
+          { q: "Welches Getränk nennt man in Österreich 'Spritzer'?", a: "Weinschorle" },
+          { q: "Welcher Monat hat 28 oder 29 Tage?", a: "Februar" }
+        ]
+      }
+    ];
+
+    const state = {
+      pin: "2027",
+      isHost: false,
+      pendingAction: null,
+      players: [
+        { id: "p1", name: "Denis", score: 0 },
+        { id: "p2", name: "Julia", score: 0 },
+        { id: "p3", name: "Alex", score: 0 },
+        { id: "p4", name: "Jan", score: 0 }
+      ],
+      selectedPlayerId: "p1",
+      buzzerWinner: null,
+      board: [],
+      activeCell: null
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add("hidden"), 2200);
+    }
+
+    function shuffleBoard() {
+      const values = [100, 200, 300, 400, 500];
+      state.board = QUESTION_POOL.map(cat => {
+        const shuffled = [...cat.items].sort(() => Math.random() - 0.5).slice(0, 5);
+        return {
+          cat: cat.cat,
+          cells: shuffled.map((item, idx) => ({
+            pts: values[idx],
+            q: item.q,
+            a: item.a,
+            used: false
+          }))
+        };
+      });
+      renderBoards();
+      showToast("Fragen neu gemischt!");
+    }
+
+    function setView(view) {
+      if ((view === "tv" || view === "bonus" || view === "mod") && !state.isHost) {
+        openPinModal(() => setView(view));
+        showToast("Nur der Host kann Spiele starten 🔒");
+        return;
+      }
+      ["home", "bonus", "tv", "player", "mod"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+      });
+      const labels = { home: "Lobby", bonus: "Bonus-Spiele", tv: "TV-Modus", player: "Spieler", mod: "Moderator" };
+      document.getElementById("role-badge").textContent = state.isHost ? `👑 Host · ${labels[view] || "Lobby"}` : (labels[view] || "Lobby");
+      if (view === "bonus" && !state.activeBonus) openBonusGame("whoami");
+      renderAll();
+    }
+
+    const BONUS_DATA = {
+      whoami: ["Albert Einstein", "Taylor Swift", "Cristiano Ronaldo", "Harry Potter", "Darth Vader", "Shrek", "Batman", "Spider-Man", "SpongeBob", "Homer Simpson", "Pikachu", "James Bond", "Jack Sparrow", "Helene Fischer", "Lionel Messi", "Barbie"],
+      tod_truth: ["Was war dein peinlichstes Erlebnis in der Schule?", "Welches Lied hörst du heimlich, obwohl es dir peinlich ist?", "Was war das letzte, was du bei Google gesucht hast?", "Welche Ausrede benutzt du am häufigsten, um abzusagen?", "Was ist dein größtes Geheimnis, das hier niemand kennt?"],
+      tod_dare: ["Imitiere ein Tier deiner Wahl für 20 Sekunden.", "Sprich die nächsten zwei Runden mit einem erfundenen Akzent.", "Mache 10 Kniebeugen, während du ein Kinderlied summst.", "Halte eine leidenschaftliche 30-Sekunden-Rede über eine Socke.", "Tanze 15 Sekunden lang ohne Musik."],
+      would: ["Wer würde am ehesten versehentlich berühmt werden?", "Wer würde bei einer Zombie-Apokalypse am längsten überleben?", "Wer würde am ehesten sein Handy im Kühlschrank vergessen?", "Wer würde am ehesten im Lotto gewinnen und es in einem Monat ausgeben?", "Wer würde am ehesten ein Geheimnis nach 5 Minuten ausplaudern?", "Wer würde am ehesten im Urlaub den Reisepass verlieren?", "Wer würde am ehesten nachts um 3 Uhr noch eine Pizza bestellen?", "Wer würde am ehesten beim Kochen die Küche unter Wasser setzen?"],
+      taboo: [
+        { word: "Sonnenbrand", forbidden: ["Sonne", "rot", "Haut", "Creme", "Sommer"] },
+        { word: "Flughafen", forbidden: ["Flugzeug", "Reise", "Koffer", "Pilot", "Ticket"] },
+        { word: "Kühlschrank", forbidden: ["kalt", "Essen", "Küche", "Gefrierfach", "Strom"] },
+        { word: "Kino", forbidden: ["Film", "Popcorn", "Leinwand", "Sessel", "Ticket"] },
+        { word: "Zahnarzt", forbidden: ["Zahn", "Bohrer", "Arzt", "Schmerz", "Mund"] },
+        { word: "Pizza", forbidden: ["Italien", "Käse", "Tomate", "Teig", "Ofen"] },
+        { word: "Karaoke", forbidden: ["singen", "Mikrofon", "Text", "Musik", "Bühne"] }
+      ],
+      estimate: [
+        { q: "Wie viele Meter ist der Eiffelturm (inkl. Antenne) hoch?", a: "330 m" },
+        { q: "Wie viele Knochen hat ein erwachsener Mensch?", a: "206 Knochen" },
+        { q: "In welchem Jahr wurde das erste iPhone vorgestellt?", a: "2007" },
+        { q: "Wie viele Tasten hat ein klassisches Klavier?", a: "88 Tasten" },
+        { q: "Wie viele Länder hat die Europäische Union (EU)?", a: "27 Länder" },
+        { q: "Wie viele Herzen hat ein Tintenfisch?", a: "3 Herzen" },
+        { q: "Wie viele Felder hat ein Schachbrett?", a: "64 Felder" }
+      ],
+      impostor: ["Sushi", "Döner", "Kino", "Flughafen", "Pinguin", "Giraffe", "Zahnbürste", "Regenschirm", "Pilot", "Feuerwehrmann", "Strand", "Freizeitpark"]
+    };
+
+    const usedBonus = {};
+    function pickUnique(key, arr) {
+      if (!usedBonus[key] || usedBonus[key].length >= arr.length) usedBonus[key] = [];
+      const avail = arr.filter((_, i) => !usedBonus[key].includes(i));
+      const idx = arr.indexOf(avail[Math.floor(Math.random() * avail.length)]);
+      usedBonus[key].push(idx);
+      return arr[idx];
+    }
+
+    function openBonusGame(type) {
+      if (!state.isHost) {
+        openPinModal(() => openBonusGame(type));
+        showToast("Nur der Host kann Spiele starten 🔒");
+        return;
+      }
+      state.activeBonus = type;
+      if (document.getElementById("view-bonus").classList.contains("hidden")) {
+        setView("bonus");
+        return;
+      }
+      const stage = document.getElementById("bonus-stage");
+      if (type === "whoami") {
+        const w = pickUnique("whoami", BONUS_DATA.whoami);
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">🤔 Wer bin ich?</div>
+          <div class="text-3xl sm:text-5xl font-black text-indigo-950">${w}</div>
+          <p class="text-sm text-stone-600">Rateperson schaut kurz weg – alle anderen stellen &amp; beantworten Ja/Nein-Fragen!</p>
+          <div><button onclick="openBonusGame('whoami')" class="btn-spring btn-festive px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Figur</button></div>`;
+      } else if (type === "tod") {
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-rose-600">🔥 Wahrheit oder Pflicht</div>
+          <div id="tod-card" class="text-2xl sm:text-3xl font-black text-indigo-950">Wähle Wahrheit oder Pflicht!</div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="document.getElementById('tod-card').textContent='Wahrheit: '+pickUnique('tod_truth',BONUS_DATA.tod_truth)" class="btn-spring px-6 py-3 rounded-full bg-indigo-900 text-amber-50 text-sm font-bold">💬 Wahrheit</button>
+            <button onclick="document.getElementById('tod-card').textContent='Pflicht: '+pickUnique('tod_dare',BONUS_DATA.tod_dare)" class="btn-spring px-6 py-3 rounded-full bg-rose-600 text-white text-sm font-bold">🔥 Pflicht</button>
+          </div>`;
+      } else if (type === "would") {
+        const q = pickUnique("would", BONUS_DATA.would);
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-amber-700">👉 Wer würde eher?</div>
+          <div class="text-2xl sm:text-4xl font-black text-indigo-950">${q}</div>
+          <p class="text-sm text-stone-600">Auf 3 zeigen alle gleichzeitig auf die Person!</p>
+          <div><button onclick="openBonusGame('would')" class="btn-spring btn-gold px-6 py-3 rounded-full text-sm font-bold">🎲 Nächste Frage</button></div>`;
+      } else if (type === "taboo") {
+        const c = pickUnique("taboo", BONUS_DATA.taboo);
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-teal-700">🚫 Tabu</div>
+          <div class="text-3xl sm:text-5xl font-black text-teal-950">${c.word}</div>
+          <div class="flex flex-wrap justify-center gap-2">${c.forbidden.map(f => `<span class="px-3.5 py-1.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-800 text-sm font-bold">🚫 ${f}</span>`).join("")}</div>
+          <div><button onclick="openBonusGame('taboo')" class="btn-spring px-6 py-3 rounded-full bg-teal-700 text-white text-sm font-bold">🎲 Nächste Karte</button></div>`;
+      } else if (type === "estimate") {
+        const c = pickUnique("estimate", BONUS_DATA.estimate);
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-sky-700">🎯 Schätzfrage</div>
+          <div class="text-2xl sm:text-3xl font-black text-indigo-950">${c.q}</div>
+          <div id="est-ans" class="hidden inline-block mx-auto px-5 py-2.5 rounded-full bg-emerald-600 text-white text-lg font-black">Lösung: ${c.a}</div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="document.getElementById('est-ans').classList.remove('hidden')" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Lösung zeigen</button>
+            <button onclick="openBonusGame('estimate')" class="btn-spring px-6 py-3 rounded-full bg-sky-700 text-white text-sm font-bold">🎲 Nächste Frage</button>
+          </div>`;
+      } else if (type === "impostor") {
+        const word = pickUnique("impostor", BONUS_DATA.impostor);
+        const imp = state.players[Math.floor(Math.random() * state.players.length)]?.name || "Spieler 1";
+        stage.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-widest text-purple-700">🕵️ Impostor</div>
+          <p class="text-sm text-stone-600">Ein Spieler ist der Impostor und kennt das Wort nicht!</p>
+          <div id="imp-box" class="hidden p-4 rounded-2xl bg-purple-950 text-amber-200 text-base font-bold">Wort: ${word} &nbsp;|&nbsp; Impostor: ${imp}</div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="document.getElementById('imp-box').classList.remove('hidden')" class="btn-spring px-6 py-3 rounded-full bg-white border border-stone-900/20 text-sm font-bold">Auflösen</button>
+            <button onclick="openBonusGame('impostor')" class="btn-spring px-6 py-3 rounded-full bg-purple-800 text-white text-sm font-bold">🎲 Neue Runde</button>
+          </div>`;
+      }
+    }
+
+    function openPinModal(afterUnlock) {
+      state.pendingAction = typeof afterUnlock === "function" ? afterUnlock : () => setView("mod");
+      document.getElementById("pin-input").value = "";
+      document.getElementById("modal-pin").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pin-input").focus(), 50);
+    }
+    function closePinModal() {
+      state.pendingAction = null;
+      document.getElementById("modal-pin").classList.add("hidden");
+    }
+    function verifyPin(e) {
+      e.preventDefault();
+      const val = document.getElementById("pin-input").value.trim();
+      if (val === state.pin) {
+        state.isHost = true;
+        const next = state.pendingAction;
+        closePinModal();
+        showToast("Host entsperrt! 👑");
+        if (next) next();
+        else setView("mod");
+      } else {
+        showToast("Falscher PIN");
+      }
+    }
+
+    function renderBoards() {
+      const catGradients = [
+        "from-indigo-900 to-indigo-700",
+        "from-rose-700 to-rose-500",
+        "from-amber-600 to-amber-500",
+        "from-teal-800 to-teal-600",
+        "from-purple-900 to-fuchsia-700"
+      ];
+      ["tv-board", "mod-board"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let html = "";
+        state.board.forEach((col, cIdx) => {
+          html += `<div class="rounded-2xl p-2.5 sm:p-3 text-center font-black text-[10px] sm:text-xs uppercase tracking-wider truncate text-amber-50 bg-gradient-to-br ${catGradients[cIdx % catGradients.length]} shadow-sm">${col.cat}</div>`;
+        });
+        for (let row = 0; row < 5; row++) {
+          state.board.forEach((col, cIdx) => {
+            const cell = col.cells[row];
+            html += `<button ${cell.used ? "disabled" : ""} onclick="openQuestion(${cIdx}, ${row})" class="jeopardy-cell rounded-2xl py-4 sm:py-6 font-black text-base sm:text-2xl border ${cell.used ? "bg-stone-900/5 border-stone-900/5 text-stone-300 line-through" : "bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 text-amber-300 border-amber-400/35 shadow-md"}">${cell.pts}</button>`;
+          });
+        }
+        el.innerHTML = html;
+      });
+    }
+
+    function openQuestion(cIdx, rIdx) {
+      const col = state.board[cIdx];
+      const cell = col.cells[rIdx];
+      if (!cell || cell.used) return;
+      state.activeCell = { cIdx, rIdx };
+      document.getElementById("q-cat").textContent = col.cat;
+      document.getElementById("q-pts").textContent = cell.pts + " Punkte";
+      document.getElementById("q-text").textContent = cell.q;
+      const ans = document.getElementById("q-answer-box");
+      ans.textContent = "Antwort: " + cell.a;
+      ans.classList.add("hidden");
+      document.getElementById("modal-question").classList.remove("hidden");
+    }
+
+    function revealAnswer() {
+      document.getElementById("q-answer-box").classList.remove("hidden");
+    }
+
+    function closeQuestion(markUsed) {
+      if (markUsed && state.activeCell) {
+        state.board[state.activeCell.cIdx].cells[state.activeCell.rIdx].used = true;
+        renderBoards();
+      }
+      state.activeCell = null;
+      document.getElementById("modal-question").classList.add("hidden");
+    }
+
+    function addPlayer(e) {
+      e.preventDefault();
+      const inp = document.getElementById("new-player-input");
+      const name = inp.value.trim();
+      if (!name) return;
+      state.players.push({ id: "p_" + Date.now(), name, score: 0 });
+      inp.value = "";
+      renderAll();
+      showToast(name + " hinzugefügt");
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter(p => p.id !== id);
+      renderAll();
+    }
+
+    function changeScore(id, delta) {
+      const p = state.players.find(x => x.id === id);
+      if (p) {
+        p.score += delta;
+        renderAll();
+      }
+    }
+
+    function selectPlayer(id) {
+      state.selectedPlayerId = id;
+      renderAll();
+    }
+
+    function pressBuzzer() {
+      const p = state.players.find(x => x.id === state.selectedPlayerId) || state.players[0];
+      if (!p) return;
+      if (!state.buzzerWinner) {
+        state.buzzerWinner = p.name;
+        showToast(p.name + " hat gebuzzert!");
+        renderAll();
+      }
+    }
+
+    function resetBuzzer() {
+      state.buzzerWinner = null;
+      renderAll();
+    }
+
+    function renderAll() {
+      renderBoards();
+
+      const tvScore = document.getElementById("tv-scoreboard");
+      if (tvScore) {
+        tvScore.innerHTML = state.players.map(p => `
+          <div class="panel rounded-2xl p-4 text-center ${state.buzzerWinner === p.name ? "ring-2 ring-stone-900" : ""}">
+            <div class="text-xs font-bold text-stone-500 truncate">${p.name}</div>
+            <div class="text-2xl font-black mt-1">${p.score}</div>
+          </div>
+        `).join("");
+      }
+
+      const sel = document.getElementById("player-select");
+      if (sel) {
+        sel.innerHTML = state.players.map(p => `<option value="${p.id}" ${p.id === state.selectedPlayerId ? "selected" : ""}>${p.name}</option>`).join("");
+      }
+      const activeP = state.players.find(x => x.id === state.selectedPlayerId) || state.players[0];
+      const pill = document.getElementById("player-score-pill");
+      if (pill && activeP) pill.textContent = activeP.score + " Punkte";
+
+      const bStat = document.getElementById("buzzer-status");
+      if (bStat) bStat.textContent = state.buzzerWinner ? `🔔 ${state.buzzerWinner} hat zuerst gedrückt!` : "Bereit zum Drücken";
+
+      const modInfo = document.getElementById("mod-buzzer-info");
+      if (modInfo) modInfo.textContent = state.buzzerWinner ? `Gebuzzert: ${state.buzzerWinner}` : "Kein aktiver Buzzer";
+
+      const modPlayers = document.getElementById("mod-players");
+      if (modPlayers) {
+        modPlayers.innerHTML = state.players.map(p => `
+          <div class="rounded-2xl border border-stone-900/12 bg-white/80 p-3.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">${p.name}</div>
+              <div class="text-xs font-black text-stone-500">${p.score} Pkt.</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="changeScore('${p.id}', -100)" class="btn-spring w-8 h-8 rounded-full border border-stone-900/15 text-xs font-bold">-100</button>
+              <button onclick="changeScore('${p.id}', 100)" class="btn-spring w-8 h-8 rounded-full bg-stone-900 text-stone-50 text-xs font-bold">+100</button>
+              <button onclick="removePlayer('${p.id}')" class="btn-spring w-7 h-7 rounded-full text-stone-400 hover:text-stone-900 text-xs font-bold">✕</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function initThreeBackground() {
+      const canvas = document.getElementById("three-bg");
+      if (!canvas || typeof THREE === "undefined") return;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 8;
+
+      const geo = new THREE.IcosahedronGeometry(1.4, 1);
+      const wire = new THREE.WireframeGeometry(geo);
+      const mat = new THREE.LineBasicMaterial({ color: 0xd49b27, transparent: true, opacity: 0.24 });
+      const mesh = new THREE.LineSegments(wire, mat);
+      scene.add(mesh);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        mesh.rotation.x += 0.0012;
+        mesh.rotation.y += 0.0018;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function initWebGLHero() {
+      const canvas = document.getElementById("hero-webgl");
+      if (!canvas || typeof THREE === "undefined") return;
+      const w = canvas.clientWidth || 320;
+      const h = canvas.clientHeight || 300;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+      camera.position.z = 5;
+
+      const light1 = new THREE.DirectionalLight(0xffe096, 1.8);
+      light1.position.set(3, 4, 5);
+      const light2 = new THREE.DirectionalLight(0xfb7185, 1.1);
+      light2.position.set(-4, -2, 3);
+      scene.add(light1, light2, new THREE.AmbientLight(0xfff8e7, 0.85));
+
+      const core = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.75, 0),
+        new THREE.MeshStandardMaterial({ color: 0xd49b27, roughness: 0.22, metalness: 0.85 })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.1, 0.03, 16, 80),
+        new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.25, metalness: 0.72 })
+      );
+      scene.add(core, ring);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        core.rotation.x += 0.006;
+        core.rotation.y += 0.009;
+        ring.rotation.x = Math.PI / 3;
+        ring.rotation.z -= 0.005;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    window.addEventListener("scroll", () => {
+      const s = window.scrollY;
+      const d = document.documentElement.scrollHeight - window.innerHeight;
+      document.getElementById("scroll-progress").style.width = d > 0 ? (s / d) * 100 + "%" : "0%";
+    });
+
+    function initAmbientConfetti() {
+      const layer = document.getElementById("confetti-layer");
+      if (!layer) return;
+      const colors = ["#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#10b981", "#fb7185", "#facc15"];
+      for (let i = 0; i < 28; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti-bit";
+        const size = 6 + Math.random() * 8;
+        el.style.width = size + "px";
+        el.style.height = (size * (Math.random() > 0.5 ? 1.5 : 1)) + "px";
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.background = colors[i % colors.length];
+        el.style.animationDuration = (7 + Math.random() * 8) + "s";
+        el.style.animationDelay = (-Math.random() * 12) + "s";
+        layer.appendChild(el);
+      }
+    }
+
+    function burstConfetti(count = 30) {
+      const layer = document.getElementById("confetti-layer");
+      if (!layer) return;
+      const colors = ["#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#10b981", "#fb7185", "#facc15"];
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti-bit";
+        const size = 7 + Math.random() * 9;
+        el.style.width = size + "px";
+        el.style.height = (size * 1.4) + "px";
+        el.style.left = (15 + Math.random() * 70) + "vw";
+        el.style.background = colors[i % colors.length];
+        el.style.opacity = "0.95";
+        el.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+        el.style.animationIterationCount = "1";
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 4200);
+      }
+    }
+
+    window.onload = () => {
+      shuffleBoard();
+      renderAll();
+      initAmbientConfetti();
+    };
+  </script>
+</body>
+</html>
